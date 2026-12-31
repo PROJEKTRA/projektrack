@@ -30,8 +30,7 @@ final class ReleaseVerifier
      */
     public function verify(string $file, string $sums, string $signature, ?string $expectedVersion = null): ?string
     {
-        $keys = $this->keys();
-        if ($keys === []) {
+        if ($this->keys() === []) {
             return 'No trusted release key is configured.';
         }
 
@@ -54,14 +53,7 @@ final class ReleaseVerifier
             return 'The signature file is not an Ed25519 signature.';
         }
 
-        $signed = false;
-        foreach ($keys as $key) {
-            if (sodium_crypto_sign_verify_detached($signatureBytes, $list, $key)) {
-                $signed = true;
-                break;
-            }
-        }
-        if (! $signed) {
+        if (! $this->signed($list, $signatureBytes)) {
             return 'The checksum list is not signed by a trusted release key.';
         }
 
@@ -76,6 +68,22 @@ final class ReleaseVerifier
         }
 
         return $expectedVersion === null ? null : $this->checkVersion($file, $expectedVersion);
+    }
+
+    /** Whether the text carries a signature of a trusted key, raw or in base64. */
+    public function signed(string $text, string $signature): bool
+    {
+        $bytes = strlen($signature) === SODIUM_CRYPTO_SIGN_BYTES ? $signature : base64_decode(trim($signature), true);
+        if (! is_string($bytes) || $bytes === '' || strlen($bytes) !== SODIUM_CRYPTO_SIGN_BYTES) {
+            return false;
+        }
+        foreach ($this->keys() as $key) {
+            if (sodium_crypto_sign_verify_detached($bytes, $text, $key)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** The signed file is the release ZIP of exactly this version. */

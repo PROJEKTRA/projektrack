@@ -5,12 +5,15 @@
 # Verifies a release folder with OpenSSL only (S-0924): SHA256SUMS carries a
 # signature of one of the given keys, and every file it names is unchanged.
 #
-#   deploy/release/verify.sh <release folder> <file with base64 public keys>
+#   deploy/release/verify.sh <release folder> <file with base64 public keys> [file]
+#
+# With a file, only that one of the release has to be there (deploy/docker/setup.sh).
 set -Eeuo pipefail
 
 dir="${1:-}"
 keys="${2:-}"
-[[ -d "${dir}" && -f "${keys}" ]] || { echo 'Usage: verify.sh <release folder> <file with public keys>' >&2; exit 2; }
+file="${3:-}"
+[[ -d "${dir}" && -f "${keys}" ]] || { echo 'Usage: verify.sh <release folder> <file with public keys> [file]' >&2; exit 2; }
 
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
@@ -27,4 +30,5 @@ while IFS= read -r key; do
 done < <(tr -d '\r' < "${keys}")
 
 [[ "${signed}" == 1 ]] || { echo 'SHA256SUMS is not signed by one of these keys.' >&2; exit 1; }
-(cd "${dir}" && sha256sum --strict -c SHA256SUMS)
+# No line for the file means an empty list, which sha256sum refuses.
+(cd "${dir}" && awk -v file="${file}" 'file == "" || $2 == file || $2 == "*" file' SHA256SUMS | sha256sum --strict -c -)

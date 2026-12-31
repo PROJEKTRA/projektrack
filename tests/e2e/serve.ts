@@ -53,9 +53,19 @@ if ((process.env.DB_CONNECTION ?? 'sqlite') === 'sqlite') {
 // The browser tests of the commercial modules need a license, and the keys that sign one are part of the
 // release: no variable adds one. So this server reads a configuration of its own, to which E2eSeeder adds
 // the public key it made for this run. The file is ignored by Git and no other command reads it.
-if (!process.env.E2E_SEEDER) {
+// The performance test measures pages of commercial modules too.
+if ((process.env.E2E_SEEDER ?? 'PerformanceSeeder') === 'PerformanceSeeder') {
     process.env.APP_CONFIG_CACHE = 'database/e2e.sqlite.config';
     execFileSync('php', ['artisan', 'config:cache', '--no-interaction'], {
+        stdio: 'inherit',
+    });
+}
+
+// The budget holds for the Docker reference setup (NFR-PERF-02), which caches the routes when it starts
+// (deploy/docker/entrypoint.sh). Without it every request reads the 1,500 routes again.
+if (process.env.E2E_SEEDER === 'PerformanceSeeder') {
+    process.env.APP_ROUTES_CACHE = 'database/e2e.sqlite.routes';
+    execFileSync('php', ['artisan', 'route:cache', '--no-interaction'], {
         stdio: 'inherit',
     });
 }

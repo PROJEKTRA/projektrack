@@ -7,15 +7,35 @@ Za operatere dijeljenog ili običnog AMP hostinga (S-0925): Apache, PHP, MySQL i
 - PHP 8.4 ili noviji, za web i komandnu liniju, s ekstenzijama bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo, pdo_mysql, session, sodium, tokenizer, xml, xmlreader, xmlwriter i zip. Instalacija navodi koja nedostaje. `intl` treba svoje podatke za sve jezike (neke male slike Alpine Linuxa ih izostavljaju, paket je `icu-data-full`): bez njih se iznosi i datumi pišu na engleski način, a provjera sistema to kaže.
 - MySQL 8.4 ili MariaDB 11.4 s praznom bazom i računom koji u njoj smije kreirati tabele. Baza na drugom serveru se koristi preko TLS-a: u `.env` postavite `MYSQL_ATTR_SSL_CA` na CA datoteku servera baze (PostgreSQL: `DB_SSLMODE=verify-full`). Provjera sistema upozorava ako to nedostaje.
 - Apache s `mod_rewrite` i `AllowOverride`. Domena mora pokazivati na podfolder (`public/`).
-- Pristup komandnoj liniji (SSH) i cron unos svake minute. Web instalacija još ne postoji.
+- Cron unos svake minute, podešen u panelu hostinga. Za instalaciju nije potreban pristup komandnoj liniji (SSH); ažuriranja i neki zadaci u nastavku i dalje koriste komandnu liniju.
 - Vlastito ime hosta (ne podfolder neke stranice) s certifikatom. Kad `APP_URL` počinje sa `https://`, aplikacija sama preusmjerava običan HTTP na HTTPS; "force HTTPS" u panelu hostinga ne smeta. Iza TLS proxyja hostinga upišite ga u `TRUSTED_PROXIES`, inače aplikacija ne zna da je veza sigurna. Provjera sistema upozorava kad se običan HTTP ne preusmjerava na HTTPS i kad stranice vode na `http://` jer proxy nije u `TRUSTED_PROXIES`.
 - Račun na mail serveru. Prvi administrator dobija link za postavljanje e-mailom.
 
 ## Preuzmite ZIP
 
-## Instalirajte
+## Instalacija na stranici
 
-Naredbe se izvršavaju u folderu s datotekom `artisan`. Ako hosting PHP 8.4 zove drugačije (na primjer `php8.4`), svuda koristite to ime. Ograničenje po IP adresi ili lozinci pripada u panel hostinga; `public/.htaccess` otvara svoj folder, a ažuriranja ga zamjenjuju.
+Komandna linija nije potrebna. Pripremite podatke baze i mail računa iz panela hostinga.
+
+1. Raspakujte ZIP u folder izvan svakog drugog web korijena i usmjerite domenu na njegov folder `public`, nikada na sam folder. Prvo uključite certifikat za domenu: preko `http://` stranica ništa ne traži.
+2. Otvorite adresu. Stranica traži kod. On je u datoteci `storage/app/install-code.txt`; otvorite je u upravitelju datoteka hostinga ili preko FTP-a. Tako može instalirati samo ko ima pristup datotekama. Kod važi jedan dan. Nakon pet pogrešnih kodova stranica čeka 15 minuta; izbrišite datoteku i odmah dobijate novi kod. Ako datoteku ne smijete čitati, web server i FTP račun su različiti korisnici: pitajte hosting ili koristite naredbu u nastavku.
+3. Stranica navodi šta serveru nedostaje. Uključite to u panelu i izaberite "Provjeri ponovo".
+4. Unesite bazu podataka i mail server. Oba se isprobaju prije nego što se upiše `.env` s novim ključem, čitljiv samo vlasniku. Ako u bazi već postoji firma, ništa se ne mijenja: vratite njenu staru datoteku `.env`. Baza na drugom serveru koja traži TLS: koristite naredbu ili naknadno dodajte `MYSQL_ATTR_SSL_CA` u `.env`.
+5. Tabele se prave u više kratkih koraka. Ostavite stranicu otvorenu. Možete je zatvoriti u svakom trenutku i kasnije nastaviti s kodom.
+6. Napravite ključeve za backup i preuzetu datoteku čuvajte u trezoru lozinki, nikada na serveru, zajedno s kopijom datoteke `.env`: bez `APP_KEY` su šifrovani podaci izgubljeni.
+7. Red za cron kopirajte u panel. Stranica kaže kada se prvi put pokrenuo.
+8. Unesite svoju firmu i sebe. Stranica jednom prikazuje link za postavljanje lozinke; isti link stiže e-mailom kada se cron pokrene. Ako ga izgubite, na stranici za prijavu izaberite "Zaboravili ste lozinku?".
+9. Prijavite se, uključite dvofaktorsku autentifikaciju (obavezna za administratore), zatim otvorite "Provjera sistema" i pokrenite je.
+
+Od tada je stranica zauvijek zatvorena i njena adresa je nepoznata kao svaka druga, i kada se `.env` izgubi: to govori datoteka `storage/app/installed`. Ona sa `storage/app` ide u folder novijeg izdanja i u svaki backup. Izbrišite je samo da biste počeli ispočetka s praznom bazom.
+
+Iza TLS proxyja hostinga naknadno postavite `TRUSTED_PROXIES` u `.env` (vidi Zahtjevi). Probnih 30 dana paketa Business pokreće se na stranici Licenca.
+
+Provjerite da `https://<host>/.env` i `https://<host>/composer.json` vraćaju 403 ili 404.
+
+## Instalacija naredbom
+
+Drugi način, s pristupom komandnoj liniji (SSH). Oba rade isto, a jedan odbija dok drugi radi. Naredbe se izvršavaju u folderu s datotekom `artisan`. Ako hosting PHP 8.4 zove drugačije (na primjer `php8.4`), svuda koristite to ime. Ograničenje po IP adresi ili lozinci pripada u panel hostinga; `public/.htaccess` otvara svoj folder, a ažuriranja ga zamjenjuju.
 
 1. Raspakujte ZIP u folder izvan svakog drugog web korijena i usmjerite domenu na njegov folder `public`, nikada na sam folder.
 2. Prvo pokretanje. Upisuje `.env` s generisanim ključem, čitljiv samo vama:
@@ -78,7 +98,7 @@ Sve u njoj je sintetičko; niko se ne može prijaviti kao osoba iz primjera, a n
 | Jezici i vlastiti izrazi (bs, en, de), zdesna nalijevo | spremno |
 | Brend, postavke, svijetli i tamni prikaz | spremno |
 | Ekran licence (bez licence radi kao Community) | spremno |
-| Provjera sistema, dnevnik revizije, obavještenja, API tokeni | spremno |
+| Provjera sistema, revizijski zapisnik, obavještenja, API tokeni | spremno |
 | Korisnici i uloge, početna ploča | spremno |
 | Klijenti, projekti, ugovori, radni paketi | spremno |
 | Sedmični unos vremena, odobravanje, korekcije, zaključenje mjeseca | spremno |
@@ -90,7 +110,8 @@ Sve u njoj je sintetičko; niko se ne može prijaviti kao osoba iz primjera, a n
 | Troškovi s računima, odobravanje i obračun kupcu | spremno |
 | Avansi | još nije izrađeno |
 | Šifrovani backup i vraćanje na običnom hostingu | spremno |
-| Web instalacija, primjer za Nginx | još nije izrađeno |
+| Instalacija na stranici, bez komandne linije | spremno |
+| Primjer za Nginx | još nije izrađeno |
 
 ## Backup
 
@@ -98,7 +119,28 @@ Sve u njoj je sintetičko; niko se ne može prijaviti kao osoba iz primjera, a n
 2. Od tada cron svake noći upisuje šifrovani, potpisani backup u `storage/backups` (čuva se 14 dana). `php artisan projektrack:backup` ga upisuje odmah. Bez `BACKUP_SIGNING_KEY` backup nije potpisan; komanda i sistemska provjera na to upozoravaju.
 3. Redovno kopirajte backupe van servera, zajedno s jednom kopijom datoteke `.env`: backup je ne sadrži, a bez `APP_KEY` su šifrovane vrijednosti izgubljene.
 
-Za rotaciju `APP_KEY` stavite stari ključ u `APP_PREVIOUS_KEYS` (odvojeno zarezom) kada postavljate novi: poslovi u redu čekanja za mail i chat šifrovani su ključem `APP_KEY`, pa bez starog ključa u `APP_PREVIOUS_KEYS` poslovi koji su još u redu čekanja ne uspijevaju.
+### Niko ne može ući jer je ured dobio novu adresu
+
+Firma može dozvoliti ulaz samo sa svojih mreža (**Administracija** > **Mreže za prijavu**). Kada joj se adresa promijeni, stavite `SIGN_IN_ADDRESSES=off` u `.env`. Tada svi ponovo mogu ući, u svakoj firmi ove instalacije. Ispravite listu, uklonite taj red i liste važe kao prije; provjera sistema dotle upozorava. Iza proxyja liste rade samo kada je baš taj proxy naveden u `TRUSTED_PROXIES`.
+
+### Kada neko drugi zna `APP_KEY`
+
+Napravite backup, zatim pokrenite `php artisan projektrack:key:rotate` kao korisnik kojem pripadaju datoteke. Naredba upisuje novi ključ u `.env`, stari čuva u `APP_PREVIOUS_KEYS` i iznova zapisuje svaku šifrovanu vrijednost i otiske bankovnih računa, dok ljudi rade.
+
+- Deset minuta kasnije pokrenite je još jednom uz `--values-only`. Tako obuhvata i ono što se čuvalo u trenutku promjene.
+- Ako bude prekinuta, pokrenite je ponovo: nastavlja bez još jednog novog ključa. Sve se u svakom trenutku može pročitati.
+- Uz `--sign-out` svi se prijavljuju ponovo, a otvorene pozivnice i linkovi za novu lozinku prestaju važiti. Koristite to kada je `.env` bio u pogrešnim rukama.
+- Stari ključ ostavite u `APP_PREVIOUS_KEYS`. Njime se provjeravaju raniji revizijski zapisnik i odobreni izvještaji o stanju.
+- Kopiju nove datoteke `.env` stavite u trezor lozinki, a starije kopije čuvajte dok čuvate backupe iz tih dana: svaki backup traži `.env` svog dana.
+- Naredba broji neuspjele poslove s tekstovima koje stari ključ još otvara, na primjer e-poštu koja se nije mogla poslati. Pokušajte ih ponovo uz `php artisan queue:retry all` ili uklonite sve neuspjele poslove uz `php artisan queue:flush`.
+- Ako kaže da zapamćeni platioci ostaju kakvi jesu, u `APP_PREVIOUS_KEYS` nedostaje neki raniji ključ. Dodajte ga i pokrenite naredbu još jednom uz `--values-only`.
+- Naredba imenuje tabele s vrijednostima koje nijedan ključ ne otvara. Unesite ih ponovo, na primjer lozinku poštanskog sandučeta.
+- Pravo na brisanje podataka firme, dato naredbom `projektrack:data-reset:grant`, prestaje. Po potrebi ga dajte ponovo.
+- Lozinke baze i e-pošte u `.env` ovim se ne mijenjaju. Promijenite ih kod hostinga ako je neko drugi znao datoteku.
+
+Bez komandne linije dodajte naredbu u raspored zadataka hostinga za jedno jedino vrijeme danas, na primjer `php /path/to/projektrack/artisan projektrack:key:rotate`, i obrišite unos čim se izvrši: svako pokretanje pravi novi ključ.
+
+Ako ste `APP_KEY` ranije promijenili ručno, stavite stari u `APP_PREVIOUS_KEYS` (odvojeno zarezom) i pokrenite naredbu uz `--values-only`. Prije 0.31 bankovni računi i zapamćeni platioci nakon takve promjene više nisu bili pronađeni; ovo to popravlja.
 
 Sistemska provjera upozorava kada je najnoviji backup stariji od 26 sati ili nije potpisan, a na MySQL-u ili MariaDB-u kada tabela ne podržava transakcije (MyISAM): tu se neuspjelo vraćanje ili ažuriranje ne može poništiti.
 
@@ -115,7 +157,9 @@ Kada se izda faktura, storno ili knjižno odobrenje, njegov PDF (i XML e-fakture
 
 ## Noviji ZIP
 
-Na običnom hostingu još nema automatskog ažuriranja.
+Od verzije 0.31 s MySQL-om ili MariaDB-om: **Administracija** > **Ažuriranja** > **Ažuriraj sada**, bez komandne linije. Ako ne uspije, prethodna verzija sama ponovo radi s podacima od prije. Povratak unutar 24 sata: `php artisan projektrack:update:back`; tada se gubi sve što je uneseno nakon ažuriranja. Koraci, povratak bez komandne linije i šta učiniti kad i povratak ne uspije: [uputstvo na engleskom](../plain-hosting.md#update).
+
+Ručno, na primjer s PostgreSQL-om ili starijom verzijom od 0.31:
 
 1. Provjerite potpisano izdanje iz starog foldera (`docs/admin/releases.md`), zatim `php artisan projektrack:backup` i kopirajte datoteku van servera.
 2. `php artisan down`
@@ -229,3 +273,4 @@ Scheduler pokreće i ove dvije; svaka se može pokrenuti i ručno.
 |---|---|---|
 | `php artisan projektrack:work:prune` | svaki dan, 04:20 | Trajno uklanja zadatke i komentare izbrisane prije više od 90 dana, s njihovim datotekama. Zadaci s knjiženim vremenom zadržavaju broj i naslov. Radi i gdje je modul Zadaci isključen. |
 | `php artisan projektrack:addresses:look` | ponedjeljkom, 05:10 | Provjerava vode li vlastite adrese još na ovaj server i obavještava administratore kada neka dva puta zaredom vodi drugdje. |
+| `php artisan projektrack:servicedesk:clocks` (novo u 0.32) | svake minute | Obavještava onoga ko ima zahtjev servisnog centra da rok ističe ili je istekao, po jednom. Ako je server bio ugašen, računa se od trenutka kada je vrijeme isteklo. |

@@ -12,6 +12,7 @@ use App\Audit\AuditLog;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\SecondLook\SecondLooks;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,6 +24,7 @@ use Modules\Quotes\Domain\CostingSheet;
 use Modules\Quotes\Domain\Deliveries;
 use Modules\Quotes\Domain\DeliveryNote;
 use Modules\Quotes\Domain\Quote;
+use Modules\Quotes\Domain\QuoteChanged;
 use Modules\Quotes\Domain\QuoteDoc;
 use Modules\Quotes\Domain\QuoteFiles;
 use Modules\Quotes\Domain\QuoteLine;
@@ -69,7 +71,7 @@ class QuoteApiController extends Controller
     /** All that the editor of a draft holds: saved, or only previewed. */
     private const array INPUT = ['type' => 'object', 'required' => ['title', 'valid_until', 'lines'], 'properties' => ['title' => ['type' => 'string'], 'valid_until' => ['type' => 'string', 'format' => 'date'], 'discount' => ['type' => ['string', 'null']], 'intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']], 'lines' => ['type' => 'array', 'items' => self::LINE], 'seen' => ['type' => ['string', 'null'], 'description' => 'The value of "seen" the change starts from; refused when the quote changed since.']]];
 
-    private const array DETAILS = ['type' => 'object', 'required' => ['id', 'number', 'version', 'status', 'lines'], 'properties' => ['id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'title' => ['type' => 'string'], 'currency' => ['type' => 'string'], 'project_id' => ['type' => ['string', 'null']], 'version' => ['type' => 'integer'], 'seen' => ['type' => 'string'], 'status' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'], 'lines' => ['type' => 'array', 'items' => self::LINE]]];
+    private const array DETAILS = ['type' => 'object', 'required' => ['id', 'number', 'version', 'status', 'lines'], 'properties' => ['id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'title' => ['type' => 'string'], 'currency' => ['type' => 'string'], 'project_id' => ['type' => ['string', 'null']], 'version' => ['type' => 'integer'], 'seen' => ['type' => 'string'], 'status' => ['type' => 'string'], 'buyer' => ['type' => ['object', 'null'], 'properties' => ['name' => ['type' => 'string'], 'address' => ['type' => 'string']]], 'net_minor' => ['type' => 'integer'], 'looks' => SecondLooks::SCHEMA, 'lines' => ['type' => 'array', 'items' => self::LINE]]];
 
     #[ApiOperation(summary: 'The filtered quotes as a file ("format": csv or xlsx; filters as for the list), at most 5,000 rows, amounts in minor units. The export is audited.', scope: 'quotes:read', permission: 'quotes.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'quotes')]
     public function export(Request $request, Quotes $quotes, CompanyDirectory $companies, TenantContext $tenant, AuditLog $audit): Response
@@ -164,13 +166,35 @@ class QuoteApiController extends Controller
         return response()->json(['removed' => ! $quotes->discard(Quote::query()->findOrFail($quote), $this->currentUser($request))]);
     }
 
-    #[ApiOperation(summary: 'Seal and offer the draft, and mail it: "recipients" (may be empty) get a link to accept it, "cc" and "bcc" the PDF only; at most 10 addresses in all. "subject" and "message" replace the standard text and may hold {number}, {title} and {seller}.', scope: 'quotes:write', permission: 'quotes.send', response: self::DETAILS, request: ['type' => 'object', 'properties' => ['recipients' => ['type' => 'array', 'items' => ['type' => 'string']], 'cc' => ['type' => 'array', 'items' => ['type' => 'string']], 'bcc' => ['type' => 'array', 'items' => ['type' => 'string']], 'subject' => ['type' => ['string', 'null']], 'message' => ['type' => ['string', 'null']], 'save_contacts' => ['type' => 'boolean', 'description' => 'Keep the recipients as contacts; needs crm.contacts.manage and crm:write.'], 'seen' => ['type' => ['string', 'null'], 'description' => 'The value of "seen" of the quote as it was read. Required while the latest version is a draft (422 without); refused when the quote changed since.']]], tag: 'quotes')]
+    #[ApiOperation(summary: 'Seal and offer the draft, and mail it: "recipients" (may be empty) get a link to accept it, "cc" and "bcc" the PDF only; at most 10 addresses in all. "subject" and "message" replace the standard text and may hold {number}, {title} and {seller}.', scope: 'quotes:write', permission: 'quotes.send', response: self::DETAILS, request: ['type' => 'object', 'properties' => ['recipients' => ['type' => 'array', 'items' => ['type' => 'string']], 'cc' => ['type' => 'array', 'items' => ['type' => 'string']], 'bcc' => ['type' => 'array', 'items' => ['type' => 'string']], 'subject' => ['type' => ['string', 'null']], 'message' => ['type' => ['string', 'null']], 'save_contacts' => ['type' => 'boolean', 'description' => 'Keep the recipients as contacts; needs crm.contacts.manage and crm:write.'], 'seen' => ['type' => ['string', 'null'], 'description' => 'The value of "seen" of the quote as it was read. Required while the latest version is a draft (422 without); 409 when something it seals changed since, with "changed": quote, customer, seller, tax, total or document.']]], tag: 'quotes')]
     public function send(Request $request, string $quote, Quotes $quotes, CompanyDirectory $companies): JsonResponse
     {
         $model = Quote::query()->findOrFail($quote);
         // A contact is a customer record: the token needs the right to write those.
         abort_if($request->boolean('save_contacts') && ! $this->currentUser($request)->tokenCan('crm:write'), 403);
-        QuoteController::dispatchQuote($request, $model, $quotes, $companies, $this->currentUser($request));
+        try {
+            QuoteController::dispatchQuote($request, $model, $quotes, $companies, $this->currentUser($request));
+        } catch (QuoteChanged $e) {
+            return response()->json(['message' => $e->getMessage(), 'changed' => $e->parts], 409);
+        }
+
+        return response()->json($this->answer($request, $model, $quotes));
+    }
+
+    #[ApiOperation(summary: 'Ask a second person for the approval the quote needs from the amount in the settings on ("seen" of the draft). Refused (422) when it needs none, when it was asked for already or when nobody else may give it.', scope: 'quotes:write', permission: 'quotes.send', response: self::DETAILS, request: ['type' => 'object', 'required' => ['seen'], 'properties' => ['seen' => ['type' => 'string']]], tag: 'quotes')]
+    public function askLook(Request $request, string $quote, Quotes $quotes): JsonResponse
+    {
+        $model = Quote::query()->findOrFail($quote);
+        $quotes->askLook($model, $this->currentUser($request), QuoteController::seenOrFail($request));
+
+        return response()->json($this->answer($request, $model, $quotes));
+    }
+
+    #[ApiOperation(summary: 'Approve or refuse a quote of somebody else. A changed quote has to be asked for again, and nobody approves what they wrote, changed or asked for. Not for tokens of an app: a person decides.', scope: 'quotes:write', permission: 'quotes.approve', response: self::DETAILS, request: SecondLooks::ANSWER, tag: 'quotes')]
+    public function decideLook(Request $request, string $quote, string $look, Quotes $quotes): JsonResponse
+    {
+        $model = Quote::query()->findOrFail($quote);
+        QuoteController::answerLook($request, $model, $look, $quotes, $this->currentUser($request));
 
         return response()->json($this->answer($request, $model, $quotes));
     }
@@ -187,7 +211,7 @@ class QuoteApiController extends Controller
         return response()->json(['ended' => $quotes->endLinks(Quote::query()->findOrFail($quote), $this->currentUser($request))]);
     }
 
-    #[ApiOperation(summary: 'Enter the decision of the customer: accept (with the positions of optional and alternative lines taken; an alternative replaces the included line above it) or decline.', scope: 'quotes:write', permission: 'quotes.send', response: self::DETAILS, request: ['type' => 'object', 'required' => ['decision', 'decided_on'], 'properties' => ['decision' => ['type' => 'string', 'enum' => ['accept', 'decline']], 'decided_on' => ['type' => 'string', 'format' => 'date'], 'name' => ['type' => ['string', 'null']], 'note' => ['type' => ['string', 'null']], 'positions' => ['type' => 'array', 'items' => ['type' => 'integer']]]], tag: 'quotes')]
+    #[ApiOperation(summary: 'Enter the decision of the customer: accept (with the positions of optional and alternative lines taken; an alternative replaces the included line above it) or decline.', scope: 'quotes:write', permission: 'quotes.send', response: self::DETAILS, request: ['type' => 'object', 'required' => ['decision', 'decided_on'], 'properties' => ['version' => ['type' => 'integer', 'description' => 'The version the customer decided on. With it, the decision is refused (422) when a newer one was sent meanwhile.'], 'decision' => ['type' => 'string', 'enum' => ['accept', 'decline']], 'decided_on' => ['type' => 'string', 'format' => 'date'], 'name' => ['type' => ['string', 'null']], 'note' => ['type' => ['string', 'null']], 'positions' => ['type' => 'array', 'items' => ['type' => 'integer']]]], tag: 'quotes')]
     public function decide(Request $request, string $quote, Quotes $quotes): JsonResponse
     {
         $model = Quote::query()->findOrFail($quote);
@@ -196,7 +220,7 @@ class QuoteApiController extends Controller
         return response()->json($this->answer($request, $model, $quotes));
     }
 
-    #[ApiOperation(summary: 'Enter the acceptance of the customer (who and which day) and make the invoice draft in one step. Both are saved or none; a prospect becomes a client. Also needs the scope invoices:write.', scope: 'quotes:write', permission: 'quotes.send', response: ['type' => 'object', 'required' => ['invoice_id'], 'properties' => ['invoice_id' => ['type' => 'string']]], request: ['type' => 'object', 'required' => ['decided_on', 'name'], 'properties' => ['decided_on' => ['type' => 'string', 'format' => 'date'], 'name' => ['type' => 'string', 'maxLength' => 191], 'note' => ['type' => 'string', 'maxLength' => 500], 'positions' => ['type' => 'array', 'items' => ['type' => 'integer']], 'service_from' => ['type' => 'string', 'format' => 'date'], 'service_to' => ['type' => 'string', 'format' => 'date']]], tag: 'quotes')]
+    #[ApiOperation(summary: 'Enter the acceptance of the customer (who and which day) and make the invoice draft in one step. Both are saved or none; a prospect becomes a client. Also needs the scope invoices:write.', scope: 'quotes:write', permission: 'quotes.send', response: ['type' => 'object', 'required' => ['invoice_id'], 'properties' => ['invoice_id' => ['type' => 'string']]], request: ['type' => 'object', 'required' => ['decided_on', 'name'], 'properties' => ['version' => ['type' => 'integer', 'description' => 'The version the customer decided on. With it, the decision is refused (422) when a newer one was sent meanwhile.'], 'decided_on' => ['type' => 'string', 'format' => 'date'], 'name' => ['type' => 'string', 'maxLength' => 191], 'note' => ['type' => 'string', 'maxLength' => 500], 'positions' => ['type' => 'array', 'items' => ['type' => 'integer']], 'service_from' => ['type' => 'string', 'format' => 'date'], 'service_to' => ['type' => 'string', 'format' => 'date']]], tag: 'quotes')]
     public function acceptInvoice(Request $request, string $quote, Quotes $quotes): JsonResponse
     {
         return response()->json(['invoice_id' => QuoteController::acceptedInvoice($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request))], 201);
@@ -309,7 +333,7 @@ class QuoteApiController extends Controller
     /** @return array<string, mixed> */
     private function answer(Request $request, Quote $quote, Quotes $quotes): array
     {
-        return [...$quote->only(['id', 'number', 'title', 'currency', 'company_id', 'project_id']), ...QuoteController::details($quote, QuoteController::version($request, $quote), $quotes, self::costs($this->currentUser($request)))];
+        return [...$quote->only(['id', 'number', 'title', 'currency', 'company_id', 'project_id']), ...QuoteController::details($quote, QuoteController::version($request, $quote), $quotes, self::costs($this->currentUser($request))), 'looks' => QuoteController::looksOf($quote, $quote->latest(), $quotes, $this->currentUser($request))];
     }
 
     /** Costs through a token need its rates scope too, as project figures do. */

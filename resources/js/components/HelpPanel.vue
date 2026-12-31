@@ -16,8 +16,14 @@ import {
     SheetTitle,
     SheetTrigger,
 } from '@/components/ui/sheet';
-import { keepGuides, keptGuides } from '@/lib/help';
-import type { Guide } from '@/lib/help';
+import {
+    helpAt,
+    helpOpen,
+    helpThing,
+    keepGuides,
+    keptGuides,
+} from '@/lib/help';
+import type { Guide, Topic } from '@/lib/help';
 import { keysOpen } from '@/lib/shortcuts';
 import { startTour, toursOf } from '@/lib/tour';
 import type { Tour } from '@/lib/tour';
@@ -29,8 +35,18 @@ const guides = ref<Guide[]>([]);
 const failed = ref(false);
 const word = ref('');
 
+// A page can ask for the help too.
+watch(helpOpen, (is) => {
+    if (is) {
+        open.value = true;
+        helpOpen.value = false;
+    }
+});
+
 watch(open, async (is) => {
     if (!is) {
+        helpAt.value = null;
+
         return;
     }
 
@@ -61,11 +77,27 @@ watch(open, async (is) => {
 });
 
 const page = computed(() => usePage().component);
+// The company's own help beside the guide (S-1884).
+const ownHelp = computed(() => {
+    const address = usePage().props.brand?.links?.help;
+
+    return address && !address.includes('://') ? `mailto:${address}` : address;
+});
 const tours = computed(() => toursOf(page.value));
+/** The chapter asked for, what the page is about, how to do it, the other things on it. */
+const rank = ({ id }: Topic) =>
+    id === null || id === undefined
+        ? 2
+        : id === helpAt.value
+          ? 0
+          : id === helpThing.value
+            ? 1
+            : 3;
 const here = computed(() =>
     guides.value
         .flatMap((g) => g.topics)
-        .filter((t) => t.pages.includes(page.value)),
+        .filter((t) => t.pages.includes(page.value) || rank(t) === 0)
+        .sort((a, b) => rank(a) - rank(b)),
 );
 const found = computed(() => {
     const text = word.value.trim().toLocaleLowerCase();
@@ -127,6 +159,17 @@ function restart(): void {
             </SheetHeader>
             <div class="space-y-6 px-4 pb-6 text-sm">
                 <p v-if="failed" role="alert">{{ $t('core:help.failed') }}</p>
+
+                <p v-if="ownHelp">
+                    <a
+                        :href="ownHelp"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex min-h-6 items-center underline underline-offset-4"
+                        data-test="own-help"
+                        >{{ $t('core:help.own') }}</a
+                    >
+                </p>
 
                 <div class="flex flex-wrap gap-2">
                     <Button

@@ -8,6 +8,7 @@
 namespace Modules\Work\Domain;
 
 use App\Authorization\ProjectMemberships;
+use App\Automation\Automations;
 use App\Models\User;
 use App\Support\Contains;
 use App\Support\Lists;
@@ -20,6 +21,8 @@ use Illuminate\Support\Facades\Cache;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Timesheets\Contracts\TeamHours;
 use Modules\Work\Contracts\Availability;
+use Modules\Work\Contracts\Releases;
+use Modules\Work\Contracts\WayApprovals;
 use Modules\Work\Domain\Pql\PqlError;
 use Modules\Work\Domain\Pql\PqlSearch;
 use Modules\Workflow\Contracts\Workflow;
@@ -29,14 +32,14 @@ use Modules\Workflow\Contracts\Workflows;
  * Tasks as people read them: with names in place of ids.
  *
  * @phpstan-type Named array{id: string, name: string}
- * @phpstan-type Row array{id: string, key: string, title: string, project_id: string, project: string, type_id: string, type: string, level: int, parent_id: string|null, status: string, status_name: string, category: string, column: string, priority: string, assignee: Named|null, sprint_id: string|null, points: string|null, estimate_minutes: int|null, start_date: string|null, due_date: string|null, labels: list<string>, updated_at: string, version: int}
+ * @phpstan-type Row array{id: string, key: string, title: string, project_id: string, project: string, type_id: string, type: string, level: int, parent_id: string|null, status: string, status_name: string, category: string, column: string, priority: string, assignee: Named|null, sprint_id: string|null, points: string|null, estimate_minutes: int|null, start_date: string|null, due_date: string|null, release?: Named|null, size?: string|null, labels: list<string>, updated_at: string, version: int}
  */
 final class IssueReader
 {
     /** What a row of a list needs. The description can be long, and the backlog has two thousand rows (BL-181). */
     private const array LISTED = [
         'id', 'project_id', 'no', 'title', 'issue_type_id', 'workflow_id', 'status', 'status_category', 'parent_id', 'priority', 'assignee_id',
-        'sprint_id', 'points', 'estimate_minutes', 'start_date', 'due_date', 'updated_at', 'lock_version',
+        'sprint_id', 'release_id', 'points', 'size', 'estimate_minutes', 'start_date', 'due_date', 'updated_at', 'lock_version',
     ];
 
     /** @var array<string, string> project id => short name */
@@ -55,6 +58,7 @@ final class IssueReader
         private readonly PqlSearch $search,
         private readonly ProjectMemberships $memberships,
         private readonly TeamHours $hours,
+        private readonly Releases $releases,
     ) {}
 
     /**
@@ -165,18 +169,23 @@ final class IssueReader
                 $checks[$line['issue_id']] = ['done' => is_numeric($line['ticked']) ? (int) $line['ticked'] : 0, 'total' => is_numeric($line['total']) ? (int) $line['total'] : 0];
             }
         }
-        $rows = $names = $states = [];
+        $releases = $this->releases->shown() ? $this->releases->names(array_values(array_unique(Lists::strings($list->pluck('release_id'))))) : null;
+        $rows = $names = $states = $types = [];
         foreach ($list as $i) {
-            // Each read of a field of a model costs: a full backlog has two thousand rows.
-            [$id, $projectId, $typeId, $workflowId, $status, $assigneeId] = [$i->id, $i->project_id, $i->issue_type_id, $i->workflow_id, $i->status, $i->assignee_id];
-            $type = $this->types->find($typeId);
+            // As the database wrote them: reading all fields through the model took half the time of a full board.
+            /** @var array{id: string, project_id: string, issue_type_id: string, workflow_id: string, status: string, assignee_id?: string|null, title: string, parent_id?: string|null, status_category: string, priority: string, sprint_id?: string|null, points?: string|int|float|null, estimate_minutes?: int|string|null, size?: string|null, release_id?: string|null} $a */
+            $a = $i->getAttributes();
+            [$id, $projectId, $typeId, $workflowId, $status, $assigneeId] = [$a['id'], $a['project_id'], $a['issue_type_id'], $a['workflow_id'], $a['status'], $a['assignee_id'] ?? null];
+            $type = $types[$typeId] ??= $this->types->find($typeId);
             $column = "{$workflowId}.{$status}";
             $rows[] = [
-                'id' => $id, 'key' => ($this->keys[$projectId] ?? '')."-{$i->no}", 'title' => $i->title, 'project_id' => $projectId, 'project' => $projects[$projectId]['name'] ?? '',
-                'type_id' => $typeId, 'type' => $type === null ? '' : $names[$type->id] ??= $this->types->name($type), 'level' => $type->level ?? 0, 'parent_id' => $i->parent_id,
-                'status' => $status, 'status_name' => $states[$column] ??= $this->workflow($i)->status($status)['name'] ?? $status, 'category' => $i->status_category, 'column' => $column,
-                'priority' => $i->priority, 'assignee' => $assigneeId === null ? null : ['id' => $assigneeId, 'name' => $people[$assigneeId] ?? ''],
-                'sprint_id' => $i->sprint_id, 'points' => self::points($i->points), 'estimate_minutes' => $i->estimate_minutes, 'start_date' => $day($i, 'start_date'), 'due_date' => $day($i, 'due_date'),
+                'id' => $id, 'key' => ($this->keys[$projectId] ?? '')."-{$i->no}", 'title' => $a['title'], 'project_id' => $projectId, 'project' => $projects[$projectId]['name'] ?? '',
+                'type_id' => $typeId, 'type' => $type === null ? '' : $names[$type->id] ??= $this->types->name($type), 'level' => $type->level ?? 0, 'parent_id' => $a['parent_id'] ?? null,
+                'status' => $status, 'status_name' => $states[$column] ??= $this->workflow($i)->status($status)['name'] ?? $status, 'category' => $a['status_category'], 'column' => $column,
+                'priority' => $a['priority'], 'assignee' => $assigneeId === null ? null : ['id' => $assigneeId, 'name' => $people[$assigneeId] ?? ''],
+                'sprint_id' => $a['sprint_id'] ?? null, 'points' => isset($a['points']) ? self::points($i->points) : null, 'estimate_minutes' => isset($a['estimate_minutes']) ? (int) $a['estimate_minutes'] : null, 'start_date' => $day($i, 'start_date'), 'due_date' => $day($i, 'due_date'),
+                // Only where there are releases; one that is gone for good has no name and is as none.
+                ...($releases === null ? [] : ['size' => $a['size'] ?? null, 'release' => isset($releases[$a['release_id'] ?? '']) ? ['id' => $a['release_id'] ?? '', 'name' => $releases[$a['release_id'] ?? '']] : null]),
                 'labels' => $labels[$id] ?? [], 'checks' => $checks[$id] ?? null, 'updated_at' => $time($i), 'version' => $i->lock_version,
             ];
         }
@@ -231,6 +240,7 @@ final class IssueReader
             'created_at' => $issue->created_at->toIso8601String(), 'resolved_at' => $issue->resolved_at?->toIso8601String(),
             'work_package' => $package === null ? null : ['id' => $package['id'], 'name' => "{$package['code']} {$package['name']}"],
             'sprint' => $sprint === null ? null : ['id' => $sprint->id, 'name' => $sprint->name],
+            ...($this->releases->shown() ? ['initiative' => $this->releases->initiative(array_values(array_filter([$issue->id, $issue->parent_id]))), 'idea' => $this->releases->idea($issue->id)] : []),
             'parent' => $parent === null ? null : ['id' => $parent->id, 'key' => $this->key($parent), 'title' => $parent->title],
             'children' => $this->rows(Issue::query()->where('parent_id', $issue->id)->orderBy('rank')->get()),
             'transitions' => $this->ways($issue, $user),
@@ -249,7 +259,7 @@ final class IssueReader
         ];
     }
 
-    /** @return list<array{key: string, name: string, to: string, comment: bool, missing: list<string>}> the steps the person can take now */
+    /** @return list<array{key: string, name: string, to: string, comment: bool, approval: string|null, missing: list<string>}> the steps the person can take now; approval: "ask" when it needs one, "off" when nobody can be asked */
     private function ways(Issue $issue, User $user): array
     {
         if (! $this->access->may($user, 'work.transition', $issue->project_id)) {
@@ -257,14 +267,15 @@ final class IssueReader
         }
         $workflow = $this->workflow($issue);
         $present = $this->issues->present($issue);
+        $ask = app(WayApprovals::class)->offered() ? 'ask' : 'off';
 
-        return array_map(fn (array $t): array => ['key' => $t['key'], 'name' => $t['name'], 'to' => $workflow->status($t['to'])['name'] ?? '', 'comment' => in_array('comment', $t['require'], true), 'missing' => array_values(array_diff(Workflow::missing($t, $present), ['comment']))], $workflow->available($issue->status, $this->issues->person($issue, $user, $this->issues->lastSteps([$issue->id]))));
+        return array_map(fn (array $t): array => ['key' => $t['key'], 'name' => $t['name'], 'to' => $workflow->status($t['to'])['name'] ?? '', 'comment' => in_array('comment', $t['require'], true), 'approval' => in_array(Workflow::APPROVAL, $t['require'], true) ? $ask : null, 'missing' => array_values(array_diff(Workflow::missing($t, $present), ['comment', Workflow::APPROVAL]))], $workflow->available($issue->status, $this->issues->person($issue, $user, $this->issues->lastSteps([$issue->id]))));
     }
 
-    /** @return list<array{key: string, name: string, to: string, comment: bool, missing: list<string>}> those that ask for nothing more */
+    /** @return list<array{key: string, name: string, to: string, comment: bool, approval: string|null, missing: list<string>}> those that ask for nothing more */
     public function steps(Issue $issue, User $user): array
     {
-        return array_values(array_filter($this->ways($issue, $user), fn (array $t): bool => ! $t['comment'] && $t['missing'] === []));
+        return array_values(array_filter($this->ways($issue, $user), fn (array $t): bool => ! $t['comment'] && $t['approval'] === null && $t['missing'] === []));
     }
 
     /**
@@ -300,6 +311,8 @@ final class IssueReader
             'statuses' => $this->statuses($projectId), 'people' => $this->people($projectId),
             'packages' => array_map(fn (array $p): array => ['id' => $p['id'], 'name' => "{$p['code']} {$p['name']}"], $this->projects->outline([$projectId])[$projectId]['packages'] ?? []),
             'sprints' => array_values(Sprint::query()->where('project_id', $projectId)->where('state', '!=', 'closed')->orderBy('state')->orderBy('id')->get()->map(fn (Sprint $s): array => ['id' => $s->id, 'name' => $s->name])->all()),
+            ...($this->releases->shown() ? ['releases' => $this->releases->choices($projectId)] : []),
+            ...($this->releases->sized($projectId) ? ['sizes' => Issue::SIZES] : []),
             'parents' => array_values($parents->map(fn (Issue $i): array => ['id' => $i->id, 'name' => $this->key($i).' '.$i->title, 'level' => $this->types->find($i->issue_type_id)->level ?? 0])->all()),
             // Kept for a while, as every page of the project asks for it; a new label is there at once (Issues::setLabels).
             'labels' => Lists::strings(Cache::remember(self::labelsKey($projectId), 600, fn (): array => IssueLabel::query()->whereIn('issue_id', Issue::query()->where('project_id', $projectId)->select('id'))->distinct()->orderBy('name')->limit(200)->pluck('name')->all())),
@@ -361,13 +374,19 @@ final class IssueReader
             ->where(fn (Builder $q) => $q->whereIn('sprint_id', $sprints->pluck('id'))->orWhere(fn (Builder $b) => $b->whereNull('sprint_id')->where('status_category', '!=', 'done')))->orderBy('rank')->limit(2000)->get(self::LISTED);
         $rows = $short ? $this->lines($found, $projectId) : $this->rows($found);
 
-        $team = $this->memberships->membersOf([$projectId]);
-
         return [
             // The hours the team has without holidays and absences (PRD-ABS-07).
-            'sprints' => array_values($sprints->map(fn (Sprint $s): array => [...self::sprint($s), 'hours' => $s->start_date === null || $s->end_date === null ? null : $this->hours->between($team, $s->start_date->toDateString(), $s->end_date->toDateString())])->all()), 'issues' => $rows,
+            'sprints' => array_values($sprints->map(fn (Sprint $s): array => [...self::sprint($s), 'hours' => $s->start_date === null || $s->end_date === null ? null : $this->hoursOf($projectId, $s->start_date->toDateString(), $s->end_date->toDateString(), $user)])->all()), 'issues' => $rows,
             'may' => ['plan' => $this->access->may($user, 'work.edit', $projectId), 'sprints' => $this->access->may($user, 'work.sprints.manage', $projectId), 'create' => $this->access->may($user, 'work.create', $projectId)],
         ];
+    }
+
+    /** @return array{full: int, free: int}|null of those in the project on each day, also when they left it since (S-2034) */
+    private function hoursOf(string $projectId, string $from, string $to, User $for): ?array
+    {
+        $team = $this->memberships->membersBetween([$projectId], $from, $to);
+
+        return $this->hours->between(array_keys($team), $from, $to, $team, $for);
     }
 
     /** @return array{id: string, name: string, goal: string|null, state: string, start_date: string|null, end_date: string|null, plan: array{points: float, count: int}|null} */
@@ -381,7 +400,7 @@ final class IssueReader
         return ($this->keys[$issue->project_id] ??= $this->issues->project($issue->project_id)->key)."-{$issue->no}";
     }
 
-    /** @return array{minutes: int, book: bool, today: string, roles: list<array{id: string, name: string}>, rows: list<array{id: string, day: string, person: string, minutes: int, note: string|null, own: bool}>} the sum for everybody, single rows only the own ones and those a person approves */
+    /** @return array{minutes: int, book: bool, today: string, hint: string|null, roles: list<array{id: string, name: string}>, rows: list<array{id: string, day: string, person: string, minutes: int, note: string|null, own: bool}>} the sum for everybody, single rows only the own ones and those a person approves */
     private function time(Issue $issue, User $user): array
     {
         $all = $this->access->may($user, 'timesheets.approve', $issue->project_id);
@@ -390,18 +409,19 @@ final class IssueReader
         $package = $this->times->package($issue);
 
         return [
-            'minutes' => $this->times->sum($issue), 'book' => $this->times->open($user) && $package !== null, 'today' => $this->times->today($user), 'roles' => $this->times->roles($package, $user), 'timer' => $this->times->timer($issue, $user),
+            'minutes' => $this->times->sum($issue), 'book' => $this->times->open($user) && $package !== null, 'today' => $this->times->today($user), 'hint' => $this->times->hint($issue), 'roles' => $this->times->roles($package, $user), 'timer' => $this->times->timer($issue, $user),
             'rows' => array_values($rows->map(fn (IssueTime $t): array => ['id' => $t->id, 'day' => $t->work_date->toDateString(), 'person' => $names[$t->user_id] ?? '', 'minutes' => $t->minutes, 'note' => $t->note, 'own' => $t->user_id === $user->id])->all()),
         ];
     }
 
-    /** @return list<array{id: string, at: string, by: string, field: string, name: string|null, old: string|null, new: string|null}> newest first, at most 200; "name" is that of a field of the company */
+    /** @return list<array{id: string, at: string, by: string, rule: string|null, run: string|null, field: string, name: string|null, old: string|null, new: string|null}> newest first, at most 200; "name" is that of a field of the company */
     private function history(Issue $issue, User $user): array
     {
-        $events = IssueEvent::query()->where('issue_id', $issue->id)->where('field', '!=', 'status_category')->orderByDesc('occurred_at')->orderByDesc('id')->limit(200)->get();
+        $events = IssueEvent::query()->where('issue_id', $issue->id)->whereNotIn('field', ['status_category', ...($this->releases->shown() ? [] : ['release_id', 'size'])])->orderByDesc('occurred_at')->orderByDesc('id')->limit(200)->get();
         $ids = fn (string ...$fields): array => Lists::strings($events->whereIn('field', $fields)->flatMap(fn (IssueEvent $e): array => [$e->old_value, $e->new_value])->filter()->unique());
         $people = $this->names([...$events->pluck('actor_id'), ...$ids('assignee_id', 'reporter_id')]);
         $sprints = Sprint::query()->whereIn('id', $ids('sprint_id'))->pluck('name', 'id');
+        $releases = $this->releases->names($ids('release_id'));
         $packages = $this->projects->workPackages($ids('work_package_id'));
         $tasks = [];
         // A task the reader may not see is mentioned without its number (WRK-1).
@@ -409,7 +429,7 @@ final class IssueReader
             $tasks[$other->id] = $this->key($other);
         }
         $workflow = $this->workflow($issue);
-        $word = function (string $field, ?string $value) use ($people, $sprints, $packages, $tasks, $workflow): ?string {
+        $word = function (string $field, ?string $value) use ($people, $sprints, $releases, $packages, $tasks, $workflow): ?string {
             if ($value === null) {
                 return null;
             }
@@ -417,6 +437,7 @@ final class IssueReader
             $name = match ($field) {
                 'assignee_id', 'reporter_id' => $people[$value] ?? '',
                 'sprint_id' => $sprints[$value] ?? '',
+                'release_id' => $releases[$value] ?? '',
                 'work_package_id' => $packages[$value]['name'] ?? '',
                 'parent_id', 'link' => $tasks[$value] ?? (string) __('work:hidden_task'),
                 'issue_type_id' => $type === null ? '' : $this->types->name($type),
@@ -427,8 +448,10 @@ final class IssueReader
             return is_string($name) ? $name : '';
         };
 
-        return array_values($events->map(function (IssueEvent $e) use ($people, $word): array {
-            $line = ['id' => $e->id, 'at' => $e->occurred_at->toIso8601String(), 'by' => $people[(string) $e->actor_id] ?? '', 'rule' => $e->rule];
+        $runs = app(Automations::class)->runs(Lists::strings($events->pluck('run_id')->filter()->unique()), $user);
+
+        return array_values($events->map(function (IssueEvent $e) use ($people, $word, $runs): array {
+            $line = ['id' => $e->id, 'at' => $e->occurred_at->toIso8601String(), 'by' => $people[(string) $e->actor_id] ?? '', 'rule' => $e->rule, 'run' => $runs[(string) $e->run_id] ?? null];
             if (str_starts_with($e->field, 'field:')) {
                 $field = $this->fields->find(substr($e->field, 6));
                 $text = fn (?string $value): ?string => $value === null || $field === null ? null : $this->fields->text($field, $value);
@@ -458,8 +481,8 @@ final class IssueReader
             }
             $workflow = $this->workflow($issue);
             foreach ($workflow->available($issue->status, $this->issues->person($issue, $user, $last)) as $step) {
-                // The board has no field for a comment: such a step is taken on the task.
-                if (in_array('comment', $step['require'], true)) {
+                // The board has no field for a comment and asks nobody: such a step is taken on the task.
+                if (array_intersect(['comment', Workflow::APPROVAL], $step['require']) !== []) {
                     continue;
                 }
                 $category = $workflow->status($step['to'])['category'] ?? null;

@@ -14,6 +14,7 @@ use App\Assistant\Actions;
 use App\Automation\Automations;
 use App\Automation\Causation;
 use App\Dashboard\Dashboard;
+use App\Figures\FigureList;
 use App\Models\BrandProfile;
 use App\Models\User;
 use App\Modules\ModuleRegistry;
@@ -22,7 +23,6 @@ use App\Settings\CompanyBasics;
 use App\Users\InvitationChoices;
 use App\Users\UserLinks;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Str;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -41,6 +41,7 @@ class ModuleServiceProvider extends ServiceProvider
             config('licensing.vendor_instance') === true,
         ));
 
+        $this->app->singleton(FigureList::class);
         $this->app->singleton(Dashboard::class, function (): Dashboard {
             $dashboard = new Dashboard;
             $dashboard->step('core', 'core:dashboard.step.basics', fn (): string => route('setup.basics', absolute: false), fn (): bool => $this->app->make(CompanyBasics::class)->checked());
@@ -64,7 +65,8 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->scoped(TenantModules::class);
 
         foreach ($this->app->make(ModuleRegistry::class)->all() as $module) {
-            $studly = Str::studly($module->key);
+            // By the name of the folder: the key "servicedesk" has its files in "ServiceDesk".
+            $studly = basename($module->path);
             $provider = "Modules\\{$studly}\\{$studly}ServiceProvider";
 
             if (class_exists($provider)) {

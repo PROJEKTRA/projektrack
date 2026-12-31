@@ -132,12 +132,22 @@ final class FileStore
             $scan = $this->scanner->scan($contents, $field);
         } catch (ScanRefused $refused) {
             // Type only; never the file name.
-            $this->audit->record('files.refused', null, ['context' => $context, 'mime' => $mime, 'reason' => $refused->reason], $uploader);
+            $refused->entry = ['context' => $context, 'mime' => $mime, 'reason' => $refused->reason];
+            $this->noteRefusal($refused, $uploader);
 
             throw $refused;
         }
 
         return ['mime' => $mime, 'contents' => $contents, 'scan' => $scan];
+    }
+
+    /**
+     * The entry of a refusal once more, for who kept the file inside a transaction: that took the entry back with all the rest.
+     * Not by DB::afterRollBack: writing there would run what the transaction had put off until its commit.
+     */
+    public function noteRefusal(ScanRefused $refused, User $uploader): void
+    {
+        $this->audit->record('files.refused', null, $refused->entry ?? ['reason' => $refused->reason], $uploader);
     }
 
     /** A signed link for this user, valid for config uploads.link_minutes. */
@@ -272,12 +282,16 @@ final class FileStore
             ->where('created_at', '>=', now()->subDay())
             ->sum('size_bytes');
 
-        // A workspace nobody pays for gets less, so that many of them do not fill the disk (SGN-3).
-        $quota = config()->integer('uploads.quota_tenant_mb', 10_240);
-        $quota = app(PlanLimit::class)->free() ? min($quota, config()->integer('uploads.quota_free_mb', 1_024)) : $quota;
-
-        return $tenantBytes + $size <= $quota * $mb
+        return $tenantBytes + $size <= $this->quotaMb() * $mb
             && $todayBytes + $size <= config()->integer('uploads.quota_user_daily_mb', 500) * $mb;
+    }
+
+    /** Storage of the company. A workspace nobody pays for gets less, so that many of them do not fill the disk (SGN-3). */
+    public function quotaMb(): int
+    {
+        $quota = config()->integer('uploads.quota_tenant_mb', 10_240);
+
+        return app(PlanLimit::class)->free() ? min($quota, config()->integer('uploads.quota_free_mb', 1_024)) : $quota;
     }
 
     /** The name shown and offered for download, without paths or control characters. */

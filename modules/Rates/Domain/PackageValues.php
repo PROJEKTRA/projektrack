@@ -33,9 +33,9 @@ final class PackageValues implements WorkValues
         return ['sales' => $this->permissions->allows($user, 'rates.view_sales', $projectId), 'cost' => $this->permissions->allows($user, 'rates.view_cost', $projectId)];
     }
 
-    public function byWorkPackage(string $projectId, string $currency): array
+    public function byWorkPackage(string|array $projectIds, string $currency, ?string $from = null, ?string $to = null): array
     {
-        $query = DB::query()->fromSub($this->time->approvedQuery($projectId), 't')
+        $query = DB::query()->fromSub($this->time->approvedQuery($projectIds, $from, $to), 't')
             ->leftJoinSub($this->values->amounts('sales', $currency), 's', 's.time_entry_id', '=', 't.id')
             ->leftJoinSub($this->values->amounts('cost', $currency), 'c', 'c.time_entry_id', '=', 't.id');
         // Minutes per work package, contract booked on (P-4) and rate, summed by the database; a value in another currency is no value here.
@@ -93,6 +93,20 @@ final class PackageValues implements WorkValues
         }
 
         return $result;
+    }
+
+    public function days(string $projectId, string $currency): array
+    {
+        $row = (array) DB::query()->fromSub($this->time->approvedQuery($projectId), 't')
+            ->leftJoinSub($this->values->amounts('sales', $currency), 's', 's.time_entry_id', '=', 't.id')
+            ->leftJoinSub($this->values->amounts('cost', $currency), 'c', 'c.time_entry_id', '=', 't.id')
+            ->selectRaw('min(t.work_date) as all_from, max(t.work_date) as all_to')
+            ->selectRaw('min(case when s.time_entry_id is null and t.billable_minutes <> 0 then t.work_date end) as sales_from, max(case when s.time_entry_id is null and t.billable_minutes <> 0 then t.work_date end) as sales_to')
+            ->selectRaw('min(case when c.time_entry_id is null then t.work_date end) as cost_from, max(case when c.time_entry_id is null then t.work_date end) as cost_to')->first();
+        // The day only, whatever the database adds to a date column.
+        $span = fn (string $of): ?array => is_string($from = $row["{$of}_from"] ?? null) && is_string($to = $row["{$of}_to"] ?? null) ? [substr($from, 0, 10), substr($to, 0, 10)] : null;
+
+        return ['all' => $span('all'), 'sales' => $span('sales'), 'cost' => $span('cost')];
     }
 
     /** A stored rate as a decimal string; SQLite hands decimals back as numbers. */

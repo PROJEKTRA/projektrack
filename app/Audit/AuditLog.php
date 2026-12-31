@@ -9,6 +9,7 @@ namespace App\Audit;
 
 use App\Models\ApiToken;
 use App\Models\User;
+use App\SharedLinks\SharedLinks;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -38,6 +39,8 @@ final class AuditLog
 
     private bool $rehearsing = false;
 
+    private bool $shortAddress = false;
+
     public function __construct(
         private readonly TenantContext $tenant,
         private readonly ChainKeys $keys,
@@ -63,6 +66,18 @@ final class AuditLog
             DB::rollBack();
             $this->rehearsing = false;
         }
+    }
+
+    /** The page promised to keep only a shortened address: that holds for every entry this request still writes. */
+    public function shortenAddress(): void
+    {
+        $this->shortAddress = true;
+    }
+
+    /** Whether an entry of this kind stands in the log from this request, so one that a transaction took back is seen. */
+    public function wrote(string $action): bool
+    {
+        return $this->correlationId !== null && DB::table('audit_log')->where('tenant_id', $this->tenant->id())->where('action', $action)->where('correlation_id', $this->correlationId)->exists();
     }
 
     /**
@@ -108,7 +123,7 @@ final class AuditLog
             'subject_type' => $subjectType,
             'subject_id' => $subjectId,
             'context' => CanonicalJson::encode($context),
-            'ip_address' => $request !== null && ($request->hasSession() || $token instanceof ApiToken) ? $request->ip() : null,
+            'ip_address' => $request !== null && ($request->hasSession() || $token instanceof ApiToken) ? ($this->shortAddress ? SharedLinks::shortenIp($request->ip()) : $request->ip()) : null,
             'correlation_id' => $this->correlationId ??= (string) Str::ulid(),
             'key_id' => $this->keys->currentId(),
         ];

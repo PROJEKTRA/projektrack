@@ -515,3 +515,50 @@ it('keeps the telephone number of a contact as it was typed, also over the API (
     $this->putJson("/api/v1/crm/companies/{$made['id']}", array_diff_key(companyInput(['name' => 'Another name']), ['contacts' => 1]))->assertOk()->assertJsonPath('contacts.0.phone', $typed);
     expect(Contact::query()->sole()->phone)->toBe($typed);
 })->with(['033 123 456 / 061 222 333', '0711/12 34-56 (mornings)', '2125550123 ext. 12', 'over the switchboard']);
+
+it('gives the logo and the tax certificate of a customer over the API (S-1872)', function () {
+    $user = crmUser('admin');
+    $this->actingAs($user)->post('/crm/companies', companyInput());
+    $company = Company::query()->sole();
+    $api = function (string $scope) use ($user) {
+        $secret = app(ApiTokens::class)->create($user, 't', [$scope], 30)['secret'];
+        app('auth')->forgetGuards();
+
+        return $this->withToken($secret);
+    };
+    $logo = "/api/v1/crm/companies/{$company->id}/logo";
+    $api('crm:read')->getJson($logo)->assertNotFound();
+    $this->actingAs($user)->post("/crm/companies/{$company->id}/logo", ['logo' => UploadedFile::fake()->createWithContent('a.png', companyLogoPng())])->assertSessionHasNoErrors();
+    $api('crm:read')->get($logo)->assertOk()->assertHeader('Content-Type', 'image/png');
+    $api('invoices:read')->getJson($logo)->assertForbidden();
+
+    $paper = ['number' => 'X-1', 'reason' => 'Resale', 'valid_from' => '2026-01-01'];
+    $of = "/api/v1/crm/companies/{$company->id}/certificates";
+    $none = $api('crm:write')->postJson($of, $paper)->assertCreated()->json('id');
+    $with = $api('crm:write')->post($of, [...$paper, 'file' => UploadedFile::fake()->createWithContent('proof.png', companyLogoPng())], ['Accept' => 'application/json'])->assertCreated()->json('id');
+    expect($api('crm:read')->get("{$of}/{$with}/file")->assertOk()->streamedContent())->toStartWith("\x89PNG");
+    $api('crm:read')->getJson("{$of}/{$none}/file")->assertNotFound();
+});
+
+it('names a person in charge of a customer, and a list of those whose person has left (S-2002)', function () {
+    $this->actingAs($by = crmUser('controller'))->post('/crm/companies', companyInput());
+    $company = Company::query()->sole();
+    $selma = crmUser('employee');
+    $save = fn (?string $id) => $this->put("/crm/companies/{$company->id}", companyInput(['contacts' => [], 'account_owner_id' => $id]));
+    $portal = User::factory()->create(['user_type' => 'portal']);
+    $save($portal->id)->assertSessionHasErrors('account_owner_id');
+    $save($selma->id)->assertSessionHasNoErrors();
+    $this->get("/crm/companies/{$company->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('company.account_owner', $selma->name));
+    $this->get('/crm/companies')->assertInertia(fn (AssertableInertia $p) => $p->where('left', 0));
+    expect(app(CompanyDirectory::class)->owner($company->id)?->id)->toBe($selma->id);
+
+    $selma->forceFill(['deactivated_at' => now()])->save();
+    expect(app(CompanyDirectory::class)->owner($company->id))->toBeNull();
+    $this->get("/crm/companies/{$company->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('company.account_owner', null)->where('company.account_owner_id', $selma->id));
+    $this->get('/crm/companies?owner=left')->assertInertia(fn (AssertableInertia $p) => $p->where('left', 1)->where('orphans', true)->has('companies.data', 1));
+    // Another change does not take the customer off that list, a new person does.
+    $save($selma->id)->assertSessionHasNoErrors();
+    $save($by->id)->assertSessionHasNoErrors();
+    $this->get('/crm/companies')->assertInertia(fn (AssertableInertia $p) => $p->where('left', 0));
+    $this->actingAs(crmUser('project_lead'))->put("/crm/companies/{$company->id}", companyInput())->assertForbidden();
+});

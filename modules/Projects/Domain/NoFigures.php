@@ -28,12 +28,17 @@ final class NoFigures implements ApprovedMinutes, BilledWork, WorkValues
     }
 
     /** @return array{} */
-    public function byWorkPackage(string $projectId, string $currency = ''): array
+    public function byWorkPackage(string|array $projectIds, ?string $currency = null, ?string $from = null, ?string $to = null): array
     {
         return [];
     }
 
     public function byRole(array $contractIds, ?string $from, ?string $to): array
+    {
+        return [];
+    }
+
+    public function openByContract(array $contractIds, string $from, string $to): array
     {
         return [];
     }
@@ -48,13 +53,28 @@ final class NoFigures implements ApprovedMinutes, BilledWork, WorkValues
         return 0;
     }
 
-    public function invoiced(string $projectId, string $currency, array $contracts, string $companyId): array
+    public function invoiced(array $projects, string $currency, ?string $from = null, ?string $to = null): array
     {
-        return ['contracts' => [], 'left_out' => 0];
+        return [];
+    }
+
+    public function notInvoiced(array $projectIds, string $currency, ?array $months): array
+    {
+        return [];
+    }
+
+    public function notInvoicedBefore(array $projectIds, string $day): array
+    {
+        return [];
     }
 
     public function hasInvoices(string $projectId): bool
     {
         return false;
+    }
+
+    public function days(string $projectId, string $currency): array
+    {
+        return ['all' => null, 'sales' => null, 'cost' => null];
     }
 }

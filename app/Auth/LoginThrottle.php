@@ -38,6 +38,8 @@ final class LoginThrottle
 
     public const int MAX_LOCK = 24 * 60 * 60;
 
+    private const string OUTSIDE = '.outside';
+
     public function __construct(
         private readonly Repository $cache,
         private readonly TenantContext $tenant,
@@ -53,7 +55,22 @@ final class LoginThrottle
     /** The lock of the account for devices it does not know, as administrators see it. */
     public function accountLock(string $email): int
     {
-        return $this->wait($this->key($email));
+        return $this->accountLocks([$email])[$email];
+    }
+
+    /**
+     * The same for a whole list, read at once.
+     *
+     * @param  list<string>  $emails
+     * @return array<string, int>
+     */
+    public function accountLocks(array $emails): array
+    {
+        $keys = array_combine($emails, array_map($this->key(...), $emails));
+        $states = $this->cache->many([...array_values($keys), ...array_map(fn (string $key): string => $key.self::OUTSIDE, array_values($keys))]);
+        $wait = fn (string $key): int => is_array($states[$key] ?? null) && is_int($states[$key]['until'] ?? null) ? max(0, $states[$key]['until'] - now()->getTimestamp()) : 0;
+
+        return array_map(fn (string $key): int => max($wait($key), $wait($key.self::OUTSIDE)), $keys);
     }
 
     /**
@@ -120,17 +137,18 @@ final class LoginThrottle
      */
     public function lift(string $email): void
     {
-        $state = $this->state($this->key($email));
-        if ($state['locks'] === 0) {
-            $this->clear($email);
+        foreach ([$this->key($email), $this->key($email).self::OUTSIDE] as $key) {
+            $state = $this->state($key);
+            if ($state['locks'] === 0) {
+                $this->cache->forget($key);
 
-            return;
+                continue;
+            }
+            $state['until'] = 0;
+            $state['failures'] = 0;
+            $state['first'] = now()->getTimestamp();
+            $this->cache->put($key, $state, self::MAX_LOCK);
         }
-        $now = now()->getTimestamp();
-        $state['until'] = 0;
-        $state['failures'] = 0;
-        $state['first'] = $now;
-        $this->cache->put($this->key($email), $state, self::MAX_LOCK);
     }
 
     /**
@@ -147,17 +165,20 @@ final class LoginThrottle
     public function clear(string $email): void
     {
         $this->cache->forget($this->key($email));
+        $this->cache->forget($this->key($email).self::OUTSIDE);
     }
 
     /** The counter this request uses: the one of its known device, unless that is used up. */
     private function counter(string $email): string
     {
-        $account = $this->key($email);
+        // From outside the allowed networks only customers get in. A counter of its own keeps strangers from locking
+        // the office out, and counts every address alike, so it does not tell a right password (S-1883).
+        $account = $this->key($email).(app(AllowedNetworks::class)->outside(request()) ? self::OUTSIDE : '');
         $device = $this->devices->idFor($email);
         if ($device === null) {
             return $account;
         }
-        $own = $account.'.device.'.hash('sha256', $device);
+        $own = $this->key($email).'.device.'.hash('sha256', $device);
 
         return $this->wait($own) > 0 ? $account : $own;
     }

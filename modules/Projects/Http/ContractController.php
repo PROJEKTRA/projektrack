@@ -83,6 +83,9 @@ class ContractController extends Controller
         $own = $this->fields->of('contract')->read($request->input('fields'), $user, $model);
 
         return DB::transaction(function () use ($model, $values, $user, $own): Contract {
+            if (isset($values['budget_minor'])) {
+                Project::holdCurrency($model->id);
+            }
             $contract = Contract::query()->create([...$values, 'project_id' => $model->id]);
             $this->audit->record('projects.contract.created', $contract, ['number' => $contract->number], $user);
             $this->fields->of('contract')->put($contract, $own, $user);
@@ -106,6 +109,9 @@ class ContractController extends Controller
         $changed = array_keys($row->getDirty());
         $own = $this->fields->of('contract')->read($request->input('fields'), $user, $model, $row->id);
         DB::transaction(function () use ($row, $changed, $user, $own): void {
+            if (in_array('budget_minor', $changed, true)) {
+                Project::holdCurrency($row->project_id);
+            }
             $row->save();
             // A new budget warns again at its thresholds.
             $new = array_keys(array_intersect(['hours' => 'budget_minutes', 'hours_rules' => 'budget_minutes', 'money' => 'budget_minor', 'money_rules' => 'budget_minor'], $changed));

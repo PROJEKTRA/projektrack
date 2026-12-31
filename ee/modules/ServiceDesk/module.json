@@ -1,0 +1,149 @@
+{
+    "key": "servicedesk",
+    "name_string": "servicedesk:module_name",
+    "description_string": "servicedesk:module_description",
+    "version": "1.0.0",
+    "core": "^0.9 || ^1.0",
+    "edition": "business",
+    "vendor": "projektra",
+    "requires": [
+        "core",
+        "crm",
+        "projects",
+        "work",
+        "workflow"
+    ],
+    "optional": [
+        "absences",
+        "automation",
+        "timesheets"
+    ],
+    "permissions": [
+        "servicedesk.view_queues",
+        "servicedesk.agent",
+        "servicedesk.reply_public",
+        "servicedesk.request_types.manage",
+        "servicedesk.sla.manage",
+        "servicedesk.reports.view",
+        "servicedesk.mailboxes.manage",
+        "servicedesk.portal.manage",
+        "servicedesk.portal.invite",
+        "servicedesk.portal.use"
+    ],
+    "permission_info": {
+        "servicedesk.view_queues": {
+            "risk": "people"
+        },
+        "servicedesk.agent": {
+            "needs": [
+                "servicedesk.view_queues"
+            ]
+        },
+        "servicedesk.reply_public": {
+            "risk": "outside",
+            "needs": [
+                "servicedesk.view_queues"
+            ]
+        },
+        "servicedesk.reports.view": {
+            "needs": [
+                "servicedesk.view_queues"
+            ]
+        },
+        "servicedesk.mailboxes.manage": {
+            "risk": "security"
+        },
+        "servicedesk.portal.manage": {
+            "risk": "outside"
+        },
+        "servicedesk.portal.invite": {
+            "risk": "outside",
+            "needs": [
+                "crm.view"
+            ]
+        },
+        "servicedesk.portal.use": {
+            "risk": "outside"
+        }
+    },
+    "role_defaults": {
+        "admin": [
+            "servicedesk.view_queues",
+            "servicedesk.agent",
+            "servicedesk.reply_public",
+            "servicedesk.request_types.manage",
+            "servicedesk.sla.manage",
+            "servicedesk.reports.view",
+            "servicedesk.mailboxes.manage",
+            "servicedesk.portal.manage",
+            "servicedesk.portal.invite"
+        ],
+        "project_lead": [
+            "servicedesk.view_queues",
+            "servicedesk.agent",
+            "servicedesk.reply_public",
+            "servicedesk.reports.view",
+            "servicedesk.portal.invite"
+        ],
+        "service_agent": [
+            "servicedesk.view_queues",
+            "servicedesk.agent",
+            "servicedesk.reply_public"
+        ],
+        "customer": [
+            "servicedesk.portal.use"
+        ]
+    },
+    "notifications": [
+        {
+            "type": "servicedesk.unplaced",
+            "label_string": "servicedesk:notice.unplaced_label"
+        },
+        {
+            "type": "servicedesk.answered",
+            "label_string": "servicedesk:notice.answered_label"
+        },
+        {
+            "type": "servicedesk.accepted",
+            "label_string": "servicedesk:notice.accepted_label"
+        },
+        {
+            "type": "servicedesk.target",
+            "label_string": "servicedesk:notice.target_label"
+        },
+        {
+            "type": "servicedesk.nobody_free",
+            "label_string": "servicedesk:notice.nobody_free_label"
+        },
+        {
+            "type": "servicedesk.cover",
+            "label_string": "servicedesk:notice.cover_label"
+        },
+        {
+            "type": "servicedesk.mailbox",
+            "label_string": "servicedesk:notice.mailbox_label"
+        },
+        {
+            "type": "servicedesk.flood",
+            "label_string": "servicedesk:notice.flood_label"
+        },
+        {
+            "type": "servicedesk.limits",
+            "label_string": "servicedesk:notice.limits_label"
+        },
+        {
+            "type": "servicedesk.by_mail",
+            "label_string": "servicedesk:notice.by_mail_label"
+        }
+    ],
+    "api_scopes": [
+        {
+            "scope": "servicedesk:read",
+            "label_string": "servicedesk:scopes.read"
+        },
+        {
+            "scope": "servicedesk:write",
+            "label_string": "servicedesk:scopes.write"
+        }
+    ]
+}

@@ -35,7 +35,7 @@ it('writes the documentation of a release as a website beside older versions', f
             // A card for each role, one step from its guide (S-1770).
             ->and($read('1.0.0/bs/employee.html'))->toContain('href="card-employee.html"')
             ->and($read('1.0.0/bs/card-employee.html'))->toContain('<body class="card">', '<table>')
-            ->and($read('1.0.0/de/index.html'))->toContain('card-admin.html')
+            ->and($read('1.0.0/de/index.html'))->toContain('card-admin.html', 'terms.html')->not->toContain('card-terms')
             // Whole tasks step by step, with the words of the pages and a picture of the step (S-1818).
             ->and($read('1.0.0/de/first-invoice.html'))->toContain('<strong>Neuer Kunde</strong>', '<h2 id="1-', '<h2 id="9-', 'alt="2. Legen Sie das Projekt an" src="../screens/de/tutorial-first-invoice-2.png"')
             ->and($read('1.0.0/bs/employee-week.html'))->toContain('<strong>Pošalji sedmicu</strong>')->not->toContain('screens/')
@@ -124,4 +124,4 @@ it('names only addresses in the developer guide that exist, and its examples wor
     expect(array_keys($this->getJson('/api/v1/crm/companies?page=1&search=lipa', $headers)->assertOk()->json()))->toEqualCanonicalizing(array_keys($json('Ask for the next one with `page`')));
     $this->postJson('/api/v1/connections/webhooks', $json('`POST /api/v1/connections/webhooks`'), $headers)->assertCreated()->assertJsonStructure(['id', 'secret']);
     expect(array_column($this->getJson('/api/v1/connections', $headers)->assertOk()->json('events'), 'value'))->toContain($json('A call to you looks like this')['event']);
-});
+})->skip(fn (): bool => ! is_dir(base_path('ee/modules')), 'Needs the commercial editions');

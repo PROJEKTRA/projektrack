@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { t } from '@/i18n/strings';
-import { parseHours } from '@/lib/hours';
 import { parseMinor } from '@/lib/money';
+import { readHours } from './money';
 
 export type PlanValues = {
     planned_minutes?: number | null;
@@ -24,7 +24,7 @@ export function readPlan(
     withCost: boolean,
 ): { values: PlanValues; errors: Record<string, string> } {
     const errors: Record<string, string> = {};
-    const minutes = hours.trim() === '' ? null : parseHours(hours);
+    const minutes = hours.trim() === '' ? null : readHours(hours);
     const minor = cost.trim() === '' ? null : parseMinor(cost, currency);
 
     if (minutes === null && hours.trim() !== '') {

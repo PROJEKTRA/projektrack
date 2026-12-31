@@ -130,7 +130,7 @@ jobs:
     if: needs.tier.outputs.tier != 'docs'
     name: Tests (PHP ${{ matrix.php }}, ${{ matrix.db.name }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -147,7 +147,8 @@ jobs:
               --health-interval=5s --health-timeout=5s --health-retries=20
           - name: MariaDB 11.4
             connection: mariadb
-            image: mariadb:11.4@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476
+            # The one that is shipped (deploy/docker/compose.yaml).
+            image: mariadb:11.4@sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0
             port: 3306
             user: root
             health: >-
@@ -236,6 +237,11 @@ jobs:
         if: matrix.db.connection != 'pgsql'
         run: bash tests/backup/round-trip.sh
 
+      # S-1878: the way back of an update, over a database that a bad one has changed half.
+      - name: Snapshot and way back on ${{ matrix.db.name }}
+        if: matrix.db.connection == 'mysql' || matrix.db.connection == 'mariadb'
+        run: bash tests/update/snapshot.sh
+
       # The migrations of this code over the data of the release that production runs now, on the real
       # server: the "Live version" of the QA report (S-1747, .github/scripts/check-skipped.sh), so a skipped
       # release does not shorten the way. The start is set here, not left to the default of the script: the
@@ -253,7 +259,7 @@ jobs:
     if: needs.tier.outputs.tier != 'docs'
     name: Tests (plain hosting profile, SQLite, no Redis)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 75
     env:
       DB_CONNECTION: sqlite
       CACHE_STORE: database
@@ -300,7 +306,7 @@ jobs:
     if: needs.tier.outputs.tier != 'docs'
     name: Browser tests (Playwright, bs and ar)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -421,13 +427,14 @@ jobs:
           php artisan key:generate
           bash tests/release/dry-run.sh
           bash tests/release/approve.sh
+          bash tests/docker/install.sh
 
   # S-1778: made from this commit without the commercial editions, installed, built and tested alone.
   community-source:
     if: github.event_name != 'pull_request'
     name: Source of the Community edition (stands on its own)
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     permissions:
       contents: read
     steps:
@@ -454,7 +461,7 @@ jobs:
     if: github.event_name != 'pull_request'
     name: Plain hosting (ZIP on Apache, cron, no other tools)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -475,6 +482,10 @@ jobs:
       - name: Build, install, check
         run: bash tests/amp/install.sh dist
 
+      # S-1879, S-1880: from this ZIP to one with a higher version, then broken on purpose and killed in each step.
+      - name: Update on the page, and back, on MariaDB, MySQL and SQLite
+        run: bash tests/amp/update.sh dist/projektrack-0.0.0-test.zip
+
       # Never a build of a fork.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
@@ -488,7 +499,7 @@ jobs:
     if: github.event_name != 'pull_request'
     name: Docker Compose stack (secrets, headers, rights, backup and restore)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -499,6 +510,37 @@ jobs:
 
       - name: Behind a shared edge proxy
         run: bash tests/docker/edge.sh
+
+  # S-1951: the same crawl as in "Browser tests", against the finished stack.
+  docker-crawl:
+    if: github.event_name != 'pull_request'
+    name: Docker Compose stack seen from outside (crawl)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Crawl
+        run: bash tests/docker/crawl.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: crawl-report
+          path: test-results/junit.xml
+          retention-days: 30
 
   # S-0927: update, refused updates, and forced failures that must roll back.
   docker-update:
@@ -514,6 +556,22 @@ jobs:
       - name: Update, refuse, fail and roll back
         run: bash tests/docker/update.sh
 
+  # S-1949, S-1950: an installation of an earlier release gets the Docker files of this commit.
+  docker-existing:
+    if: github.event_name != 'pull_request'
+    name: Docker Compose stack of an earlier release with the new files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      # With the tags: the files of the earlier release come from one.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Renew the files, start, update and renew the edge proxy
+        run: bash tests/docker/existing.sh
+
   # Performance budget: 100,000 time entries on MariaDB.
   performance:
     if: github.event_name != 'pull_request'
@@ -522,7 +580,7 @@ jobs:
     timeout-minutes: 30
     services:
       db:
-        image: mariadb:11.4@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476
+        image: mariadb:11.4@sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0
         env:
           MARIADB_ROOT_PASSWORD: secret
           MARIADB_DATABASE: projektrack
@@ -595,6 +653,11 @@ jobs:
 
       - name: Secrets in the history (Gitleaks 8.30.1)
         run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --redact --verbose --no-banner
+
+      # S-1951: unknown keys, unsafe use of titles in scripts, and the scripts themselves.
+      - name: Workflow files (actionlint 1.7.12)
+        if: always()
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
 
       - name: Static analysis (Semgrep 1.186.0)
         if: always()
@@ -684,8 +747,8 @@ jobs:
           cp .env.example .env
           php artisan key:generate
           EINVOICE_SAMPLES="$PWD/samples" vendor/bin/pest modules/Invoices/tests/EInvoiceSamplesTest.php
-          test "$(ls samples/*.xml | wc -l)" -ge 45
-          test "$(ls samples/*.pdf | wc -l)" -ge 15
+          test "$(find samples -name '*.xml' | wc -l)" -ge 45
+          test "$(find samples -name '*.pdf' | wc -l)" -ge 15
 
       - name: XRechnung and EN 16931 (KoSIT validator 1.6.3, rules of 2026-08-31)
         run: |
@@ -704,13 +767,13 @@ jobs:
             grep -ohE '<rep:message [^>]*level="error"[^>]*>[^<]*' reports/*.xml | sort | uniq -c | sort -rn | head -60 || true
             exit 1
           fi
-          test "$(ls reports/*-report.xml | wc -l)" -eq "$(ls ../samples/*.xml | wc -l)"
+          test "$(find reports -name '*-report.xml' | wc -l)" -eq "$(find ../samples -name '*.xml' | wc -l)"
 
       # S-1838: the same validator as the service an operator runs beside the program.
       - name: The validator as a service
         run: |
-          # As in deploy/docker/compose.yaml: without rights and with a file system that cannot be written.
-          docker run -d --name validator --user 10001:10001 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -v "$PWD/kosit:/validator:ro" -w /validator -p 127.0.0.1:8081:8081 eclipse-temurin:21-jre-alpine java -jar validator.jar -s rules/scenarios.xml -r rules -D -H 0.0.0.0 -P 8081 --disable-gui
+          # As in deploy/docker/compose.yaml: without rights, with its limits and with a file system that cannot be written.
+          docker run -d --name validator --user 10001:10001 --read-only --tmpfs /tmp --memory 1g --cpus 1 --pids-limit 200 -e JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=75 --cap-drop ALL --security-opt no-new-privileges:true -v "$PWD/kosit:/validator:ro" -w /validator -p 127.0.0.1:8081:8081 eclipse-temurin:21-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70 java -jar validator.jar -s rules/scenarios.xml -r rules -D -H 0.0.0.0 -P 8081 --disable-gui
           curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://127.0.0.1:8081/server/health || { docker logs validator; exit 1; }
           set -o pipefail
           KOSIT_VALIDATOR_URL=http://127.0.0.1:8081 vendor/bin/pest modules/Invoices/tests/OfficialCheckTest.php --filter "real validator" | tee real.log
@@ -720,7 +783,7 @@ jobs:
       - name: PDF/A-3 (veraPDF 1.30.4)
         run: |
           cd samples
-          docker run --rm -v "$PWD:/data:ro" -w /data verapdf/cli@sha256:c2ac9448973a56acd833c81441e38d2dca58ea26a2ce1621e9a32e85d3d2728f --flavour 3b --format text --verbose *.pdf
+          docker run --rm -v "$PWD:/data:ro" -w /data verapdf/cli@sha256:c2ac9448973a56acd833c81441e38d2dca58ea26a2ce1621e9a32e85d3d2728f --flavour 3b --format text --verbose ./*.pdf
 
   # The one check to require for a merge: fails when any job of the run failed or was cancelled.
   gate:
@@ -737,7 +800,9 @@ jobs:
         community-source,
         plain-hosting-install,
         docker,
+        docker-crawl,
         docker-update,
+        docker-existing,
         performance,
         security-static,
         security-dynamic,

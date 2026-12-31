@@ -8,13 +8,13 @@
 namespace App\Privacy;
 
 use App\Audit\AuditLog;
+use App\Authorization\UserType;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 
 /** The data of somebody outside the company, by e-mail address: as a file, and removed (S-1783). */
 final readonly class ContactData
 {
-    public function __construct(private AuditLog $audit) {}
+    public function __construct(private AuditLog $audit, private PeopleData $people, private AccountRecords $accounts) {}
 
     /** @return list<array{label: string, count: int}> areas that know the address */
     public function found(string $email): array
@@ -25,8 +25,9 @@ final readonly class ContactData
     /** @return list<string> what stops working when the person is removed */
     public function warnings(string $email): array
     {
-        // An account is not touched here; its data and its name have a page of their own.
-        $warnings = OneAddress::rows(User::query()->whereNull('anonymized_at'), 'email', self::exact($email))->isEmpty() ? [] : [__('core:privacy.contact.account')];
+        // An account of the company is not touched here; its data and its name have a page of their own.
+        $account = OneAddress::rows(User::query()->whereNull('anonymized_at'), 'email', self::exact($email))->first();
+        $warnings = $account === null ? [] : [__($account->user_type === UserType::Portal ? 'core:privacy.contact.portal_account' : 'core:privacy.contact.account')];
         foreach ($this->areas() as $records) {
             $warnings = $records instanceof WarnsOfRemoval ? [...$warnings, ...$records->warnings(self::exact($email))] : $warnings;
         }
@@ -41,6 +42,11 @@ final readonly class ContactData
         foreach ($this->areas() as $records) {
             $files[$records->area()] = $records->export(self::exact($email));
         }
+        // The account of a contact goes with the address, so its sign-ins are handed out here as well (S-1982).
+        $account = OneAddress::rows(User::query()->where('user_type', UserType::Portal), 'email', self::exact($email))->first();
+        if ($account !== null) {
+            $files[$this->accounts->area()] = $this->accounts->export($account);
+        }
         $bytes = PeopleData::zip($files);
         // Without the address: the audit log cannot forget it.
         $this->audit->record('privacy.contact_exported', null, ['records' => array_sum(array_map(fn (array $kinds): int => array_sum(array_map(count(...), $kinds)), $files))], $by);
@@ -53,8 +59,12 @@ final readonly class ContactData
     {
         $email = self::exact($email);
         // The entry is written with the removal or not at all.
-        $left = DB::transaction(function () use ($email, $by): array {
+        $left = $this->people->oneAtATime(function () use ($email, $by): array {
             $before = $this->counts($email);
+            // The account of a contact of a customer, with all it wrote (S-1982).
+            foreach (OneAddress::rows(User::query()->where('user_type', UserType::Portal), 'email', $email) as $account) {
+                $this->people->removeContact($account, $by);
+            }
             foreach ($this->areas() as $records) {
                 $records->forget($email);
             }
@@ -90,13 +100,13 @@ final readonly class ContactData
         return $found;
     }
 
-    /** @return list<ContactRecords> links last: the others find answers by them */
+    /** @return list<ContactRecords> links last: the others find answers by them; texts that only name the person first, while the others know the name */
     private function areas(): array
     {
         /** @var iterable<ContactRecords> $tagged */
         $tagged = app()->tagged(ContactRecords::TAG);
         $areas = [...$tagged];
-        usort($areas, fn (ContactRecords $a, ContactRecords $b): int => $a instanceof ContactLinks <=> $b instanceof ContactLinks);
+        usort($areas, fn (ContactRecords $a, ContactRecords $b): int => [$a instanceof ContactLinks, ! $a instanceof MentionsContacts] <=> [$b instanceof ContactLinks, ! $b instanceof MentionsContacts]);
 
         return $areas;
     }

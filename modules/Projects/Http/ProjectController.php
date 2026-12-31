@@ -55,8 +55,13 @@ class ProjectController extends Controller
         $model = Project::query()->findOrFail($project);
         $mayMembers = $user->can('projects.members.manage', $model);
 
+        ['explained' => $explained] = $details = $view->details($model, $user, true);
+        unset($details['explained']);
+
         return Inertia::render('Projects::Project', [
-            'project' => $view->details($model, $user),
+            'project' => $details,
+            // How its figures are made, and what is missing (S-2045).
+            'explained' => $explained,
             'origin' => $origin->of($model->id, $user),
             'form' => $form = self::form($user, $companies, $tenant, $model),
             // A copy is a new project: other customers and rights than the one it comes from.
@@ -75,20 +80,26 @@ class ProjectController extends Controller
 
     public function store(Request $request, ProjectInput $input, Projects $projects): RedirectResponse
     {
-        $user = $this->currentUser($request);
-        $lead = ProjectRole::query()->where('key', 'project_lead')->firstOrFail();
-        $project = $projects->create($input->validate($request, $user, null), $user, $lead->id, $input->custom($request, $user, null));
+        $project = self::made($request, $input, $projects, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects:saved')]);
 
         // A project made where a task is made goes back to it (BL-092).
         return $request->boolean('stay') ? back() : to_route('projects.show', $project->id);
     }
 
+    /** Shared by the page and the API. */
+    public static function made(Request $request, ProjectInput $input, Projects $projects, User $user): Project
+    {
+        $lead = ProjectRole::query()->where('key', 'project_lead')->firstOrFail();
+
+        return $projects->create($input->validate($request, $user, null), $user, $lead->id, $input->custom($request, $user, null));
+    }
+
     public function update(Request $request, string $project, ProjectInput $input, Projects $projects): RedirectResponse
     {
         $user = $this->currentUser($request);
         $model = Project::query()->findOrFail($project);
-        $projects->update($model, $input->validate($request, $user, $model), $user, $input->custom($request, $user, $model));
+        $projects->update($model, $input->validate($request, $user, $model), $user, $input->custom($request, $user, $model), $input->currencyFree(...));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects:saved')]);
 
         return to_route('projects.show', $project);
@@ -97,7 +108,7 @@ class ProjectController extends Controller
     /** @return list<array{value: string, text: string}> who can join a project */
     public static function people(): array
     {
-        return array_values(User::query()->where('user_type', '!=', 'portal')->whereNull('deactivated_at')->orderBy('name')->get()->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all());
+        return array_values(User::query()->whereNotIn('user_type', ['portal', 'service'])->whereNull('deactivated_at')->orderBy('name')->get()->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all());
     }
 
     /** @return array{can: array<string, bool>, ...<string, mixed>} */
@@ -129,6 +140,8 @@ class ProjectController extends Controller
                 'money' => $user->can('projects.budget.view', $on),
                 // The budget of money of a contract (S-1826).
                 'sales' => $project !== null && app(Figures::class)->sees($user, $project->id)['sales'],
+                // A rule for the light counts the budget of money, and the person may not see what is held against it (S-1921).
+                'budget_locked' => $project !== null && app(ProjectInput::class)->budgetLocked($project, $user),
                 'members' => $project !== null && $user->can('projects.members.manage', $on),
                 'contracts' => $project !== null && $user->can('projects.contracts.manage', $on),
                 'wbs' => $project !== null && $user->can('projects.wbs.manage', $on),

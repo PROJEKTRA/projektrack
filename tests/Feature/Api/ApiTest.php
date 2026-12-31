@@ -323,7 +323,7 @@ describe('security review findings', function () {
             $operation = $spec['paths']['/'.$route->uri()][strtolower(array_values(array_diff($route->methods(), ['HEAD']))[0])];
             expect($route->gatherMiddleware())->toContain('scope:'.$operation['x-scope']);
             // A right in single projects cannot stand at the route: these modules ask for it themselves (CrossTenantHttpTest and the tests of the module).
-            $inside = array_filter($route->gatherMiddleware(), fn (mixed $m): bool => in_array($m, ['module:work', 'module:automation', 'module:automation_pro', 'module:signoff'], true)) !== [];
+            $inside = array_filter($route->gatherMiddleware(), fn (mixed $m): bool => in_array($m, ['module:work', 'module:automation', 'module:automation_pro', 'module:signoff', 'module:signoff,ending'], true)) !== [];
             if (isset($operation['x-permission']) && ! $inside) {
                 // "anywhere": in one project at least.
                 expect(array_intersect($route->gatherMiddleware(), ['permission:'.$operation['x-permission'], 'permission:'.$operation['x-permission'].',anywhere']))->not->toBe([], $route->uri());

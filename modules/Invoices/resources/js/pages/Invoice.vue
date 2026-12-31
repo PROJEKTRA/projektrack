@@ -10,15 +10,18 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import SettingsController from '@/actions/App/Http/Controllers/Admin/SettingsController';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import InvoiceDesignController from '@/actions/Modules/Invoices/Http/InvoiceDesignController';
+import AskSecondLook from '@/components/AskSecondLook.vue';
 import FileDrop from '@/components/FileDrop.vue';
 import PdfPreview from '@/components/PdfPreview.vue';
 import CountryField from '@/components/CountryField.vue';
 import FormDialog from '@/components/FormDialog.vue';
+import FieldHint from '@/components/FieldHint.vue';
 import Heading from '@/components/Heading.vue';
 import { showDecimal } from '@/lib/decimal';
 import InputError from '@/components/InputError.vue';
 import LookChoice from '@/components/LookChoice.vue';
 import RegionField from '@/components/RegionField.vue';
+import SecondLook from '@/components/SecondLook.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextareaField from '@/components/TextareaField.vue';
 import TextField from '@/components/TextField.vue';
@@ -36,6 +39,9 @@ import { requestJson } from '@/lib/requestJson';
 import { formatHours } from '@/lib/hours';
 import { formatMinor } from '@/lib/money';
 import { rateClasses } from '@/lib/rateClasses';
+import { looked } from '@/lib/secondLook';
+import type { Looks } from '@/lib/secondLook';
+import type { Thing } from '@/lib/what';
 import DraftEditor from '../components/DraftEditor.vue';
 import EInvoiceCheck from '../components/EInvoiceCheck.vue';
 import TextBlocks from '../components/TextBlocks.vue';
@@ -175,6 +181,8 @@ const props = defineProps<{
     /** The list asked for the mail dialog. */
     sendDialog?: boolean;
     invoice: InvoiceData;
+    /** The yes of a second person, from an amount on (S-1891). */
+    looks?: Looks;
     today: string;
     currencies: string[];
     country: string;
@@ -378,6 +386,23 @@ const dueDay = computed({
     },
 });
 
+const lookUrl = InvoiceController.askLook.url(props.invoice.id);
+const asked = () => (dialog.value = '');
+/** What the server said of an act that needs the yes of a second person (S-1891). */
+const lookError = (form: { errors: object }): string | undefined =>
+    (form.errors as Record<string, string | undefined>).second_look;
+
+/** A credit note somebody said yes to opens as it was asked for. */
+function fillCredit(): void {
+    const yes = props.looks?.answers.find(
+        (a) => a.action === 'credit' && a.current && a.status === 'approved',
+    );
+    if (yes) {
+        credit.lines = { ...yes.details.lines };
+        credit.reason = yes.details.reason ?? '';
+    }
+}
+
 /** Issuing and cancelling ask for the password first, then come back here. */
 function guarded(
     name: 'finalize' | 'cancel' | 'fiscal' | 'credit' | 'correct',
@@ -386,6 +411,9 @@ function guarded(
     if (props.confirmed || (name === 'fiscal' && isDraft.value)) {
         if (name === 'fiscal') {
             fiscal.fiscal_reference = props.invoice.fiscal_reference ?? '';
+        }
+        if (name === 'credit') {
+            fillCredit();
         }
         dialog.value = name;
     } else {
@@ -783,7 +811,10 @@ function saveEdit(then: () => unknown = closeEditor): void {
 function finishEdit(): void {
     const issue = () => {
         // While something is missing, the page of the draft lists it and nothing is asked.
-        if (props.invoice.problems.length > 0) {
+        if (
+            props.invoice.problems.length > 0 ||
+            !looked(props.looks, 'finalize')
+        ) {
             void closeEditor();
         } else {
             editing.value = false;
@@ -807,6 +838,11 @@ function finishEdit(): void {
             <div>
                 <Heading
                     :title="`${$t(`invoices:document.${invoice.advance && invoice.kind === 'invoice' ? 'down_payment' : invoice.kind}`)} ${invoice.number ?? ''}`"
+                    :about="
+                        (invoice.advance && invoice.kind === 'invoice'
+                            ? 'down_payment'
+                            : invoice.kind) as Thing
+                    "
                     :description="invoice.company"
                 />
                 <p
@@ -1040,7 +1076,7 @@ function finishEdit(): void {
                         }}</Button></PdfPreview
                     >
                     <Button
-                        v-if="can.finalize"
+                        v-if="can.finalize && looked(looks, 'finalize')"
                         data-test="finalize"
                         :disabled="invoice.problems.length > 0"
                         @click="guarded('finalize')"
@@ -1131,6 +1167,21 @@ function finishEdit(): void {
                         @click="guarded('correct')"
                         >{{ $t('invoices:correct') }}</Button
                     >
+                    <div
+                        v-if="
+                            can.cancel &&
+                            can.create &&
+                            invoice.kind === 'invoice' &&
+                            invoice.status !== 'cancelled'
+                        "
+                        class="flex items-center"
+                    >
+                        <FieldHint
+                            id="cancel-hint"
+                            :label="$t('invoices:cancel')"
+                            :text="$t('core:what.hint.cancel')"
+                        />
+                    </div>
                     <Button
                         v-if="canCopy"
                         variant="ghost"
@@ -1194,6 +1245,42 @@ function finishEdit(): void {
             </ul>
         </div>
 
+        <SecondLook
+            v-if="looks"
+            :looks="looks"
+            action="finalize"
+            :ask="can.finalize ? lookUrl : null"
+            :seen="invoice.seen"
+            :answer="
+                (look) =>
+                    InvoiceController.decideLook.url({
+                        invoice: invoice.id,
+                        look,
+                    })
+            "
+        >
+            <template #details="{ answer }">
+                <ul v-if="answer.details.lines" class="list-disc ps-5">
+                    <li v-for="(net, at) in answer.details.lines" :key="at">
+                        {{
+                            invoice.lines.find((l) => l.position === Number(at))
+                                ?.description
+                        }}:
+                        <bdi>{{ showDecimal(net) }} {{ answer.currency }}</bdi>
+                    </li>
+                </ul>
+                <p v-if="answer.details.before">
+                    {{
+                        $t('invoices:field.credited_before', {
+                            amount: `${showDecimal(answer.details.before)} ${answer.currency}`,
+                        })
+                    }}
+                </p>
+                <p v-if="answer.details.reason" dir="auto">
+                    {{ $t('invoices:field.why') }}: {{ answer.details.reason }}
+                </p>
+            </template>
+        </SecondLook>
         <EInvoiceCheck
             v-if="
                 invoice.official_check === 'on' ||
@@ -1888,7 +1975,11 @@ function finishEdit(): void {
             name="reason"
             :label="$t('invoices:field.why')"
             :errors="takeBackErrors"
-            required
+            required /><AskSecondLook
+            :error="lookError(takeBack) ?? lookError(action)"
+            :url="lookUrl"
+            :data="{ action: 'cancel', reason: takeBack.reason || null }"
+            @asked="asked"
     /></FormDialog>
     <FormDialog
         v-model:open="correcting"
@@ -1899,8 +1990,13 @@ function finishEdit(): void {
         @submit="correct.post(InvoiceController.correct.url(invoice.id), close)"
         ><p v-if="correctError" class="text-sm text-destructive sm:col-span-2">
             {{ correctError }}
-        </p></FormDialog
-    >
+        </p>
+        <AskSecondLook
+            :error="lookError(correct)"
+            :url="lookUrl"
+            :data="{ action: 'cancel', reason: null }"
+            @asked="asked"
+    /></FormDialog>
     <FormDialog
         v-model:open="currencyOpen"
         :title="$t('invoices:field.currency')"
@@ -2072,6 +2168,16 @@ function finishEdit(): void {
             :label="$t('invoices:field.why')"
             :errors="creditErrors"
             required
+        />
+        <AskSecondLook
+            :error="lookError(credit)"
+            :url="lookUrl"
+            :data="{
+                action: 'credit',
+                lines: credit.lines,
+                reason: credit.reason,
+            }"
+            @asked="asked"
         />
     </FormDialog>
     <FormDialog

@@ -22,8 +22,12 @@ use App\Users\PersonReturned;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\ValidationException;
+use Modules\Absences\Contracts\HolidayRegions;
 use Modules\Absences\Domain\AbsenceAutomation;
 use Modules\Absences\Domain\Absences;
+use Modules\Absences\Domain\AwayToday;
+use Modules\Absences\Domain\DaysOfCompany;
+use Modules\Absences\Domain\DaysOfRegions;
 use Modules\Absences\Domain\Deputies;
 use Modules\Absences\Domain\HoursOfTeam;
 use Modules\Absences\Domain\OutOfOffice;
@@ -35,10 +39,12 @@ use Modules\Absences\Domain\WorkCalendar;
 use Modules\Absences\Domain\WorkingTimes;
 use Modules\Absences\Http\AskAbsence;
 use Modules\Absences\Http\TeamViews;
+use Modules\Timesheets\Contracts\CompanyDays;
 use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Contracts\PublicHolidays;
 use Modules\Timesheets\Contracts\TeamHours;
 use Modules\Work\Contracts\Availability;
+use Modules\Work\Contracts\Cover;
 
 /**
  * Absence calendar (S-0998).
@@ -50,9 +56,12 @@ class AbsencesServiceProvider extends ServiceProvider
         $this->app->tag([PersonalAbsences::class], PersonalRecords::TAG);
         $this->app->tag([TeamViews::class], ListSource::TAG);
         $this->app->bind(DaysOff::class, TimesheetDaysOff::class);
+        $this->app->bind(CompanyDays::class, DaysOfCompany::class);
         $this->app->bind(PublicHolidays::class, TimesheetDaysOff::class);
+        $this->app->bind(HolidayRegions::class, DaysOfRegions::class);
         $this->app->bind(TeamHours::class, HoursOfTeam::class);
         $this->app->bind(Availability::class, OutOfOffice::class);
+        $this->app->bind(Cover::class, AwayToday::class);
         $this->app->bind(StandIns::class, Deputies::class);
     }
 

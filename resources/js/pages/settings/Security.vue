@@ -185,9 +185,10 @@ defineOptions({
         :two-factor-notices="twoFactorNotices"
     />
 
-    <ManagePasskeys :passkeys="passkeys" />
+    <!-- An account of a customer has the password and the second factor only (S-1970). -->
+    <ManagePasskeys v-if="!$page.props.portal" :passkeys="passkeys" />
 
-    <div class="space-y-6">
+    <div v-if="!$page.props.portal" class="space-y-6">
         <Heading
             variant="small"
             :title="$t('core:settings.security.sessions.title')"

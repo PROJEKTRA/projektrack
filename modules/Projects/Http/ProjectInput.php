@@ -14,11 +14,14 @@ use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BilledWork;
 use Modules\Projects\Contracts\PurchasedCosts;
 use Modules\Projects\Domain\Contract;
+use Modules\Projects\Domain\Figures;
+use Modules\Projects\Domain\HealthRules;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectFields;
 use Modules\Projects\Domain\WorkPackage;
@@ -32,6 +35,8 @@ final class ProjectInput
         private readonly PurchasedCosts $purchased,
         private readonly TenantContext $tenant,
         private readonly ProjectFields $fields,
+        private readonly HealthRules $health,
+        private readonly Figures $figures,
     ) {}
 
     /**
@@ -48,8 +53,14 @@ final class ProjectInput
     /** @return array<string, mixed> */
     public function validate(Request $request, User $user, ?Project $project): array
     {
+        // An identifier in capitals is the same identifier; stored ones are lower case.
+        if (is_string($request->input('company_id'))) {
+            $request->merge(['company_id' => strtolower($request->input('company_id'))]);
+        }
         $mayMoney = $user->can('projects.budget.view', $project === null ? [] : [$project]);
         abort_if($request->has('budget_minor') && ! $mayMoney, 403);
+        // While a rule holds the value of the time against it, moving it until the light changes would tell that value (S-1921).
+        abort_if($project !== null && $request->has('budget_minor') && $request->integer('budget_minor') !== ($project->budget_minor ?? 0) && $this->budgetLocked($project, $user), 403);
         // The hour budget one may not see is not overwritten either (BL-124); a new project
         // has none yet, so whoever may create it may set it.
         abort_if($project !== null && $request->has('budget_minutes') && ! $mayMoney, 403);
@@ -82,6 +93,20 @@ final class ProjectInput
         ])->validate();
 
         return $values;
+    }
+
+    /** Whether a rule for the light counts the budget of money and the person may not see what is held against it. */
+    public function budgetLocked(Project $project, User $user): bool
+    {
+        return ! $this->figures->sees($user, $project->id)['sales'] && $this->health->counts('budget', $project);
+    }
+
+    /** The currency is still free to change, asked again while nobody can enter an amount (Projects::update()). */
+    public function currencyFree(Project $locked): void
+    {
+        if ($this->holdsMoney($locked)) {
+            throw ValidationException::withMessages(['currency' => __('projects:errors.currency_held')]);
+        }
     }
 
     /** Approved time, a planned cost, a budget amount, an invoice or a cost of a supplier in the currency of the project. */

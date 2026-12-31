@@ -11,6 +11,7 @@ use App\Api\ApiOperation;
 use App\Audit\AuditLog;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
+use App\SecondLook\SecondLooks;
 use App\Settings\Settings;
 use App\Support\Lists;
 use App\Tenancy\TenantContext;
@@ -88,6 +89,7 @@ class InvoiceApiController extends Controller
             'replaces_id' => ['type' => ['string', 'null']], 'copied_from_id' => ['type' => ['string', 'null']], 'intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']], 'internal_note' => ['type' => ['string', 'null']], 'discount_ppm' => ['type' => 'integer', 'description' => 'Discount on the whole in millionths; set with PUT discount, in percent.'], 'discount_minor' => ['type' => 'integer'], 'cancels_id' => ['type' => ['string', 'null']], 'credits_id' => ['type' => ['string', 'null']],
             'lines' => ['type' => 'array', 'items' => self::LINE],
             'fields' => ['type' => ['object', 'array']],
+            'looks' => SecondLooks::SCHEMA,
             'payments' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'paid_on', 'amount_minor'], 'properties' => ['id' => ['type' => 'string'], 'paid_on' => ['type' => 'string'], 'amount_minor' => ['type' => 'integer'], 'note' => ['type' => ['string', 'null']]]]],
         ],
     ];
@@ -162,9 +164,11 @@ class InvoiceApiController extends Controller
         response: self::INVOICE,
         tag: 'invoices',
     )]
-    public function show(string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    public function show(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
     {
-        return response()->json(self::describe(Invoice::query()->findOrFail($invoice), $invoices, $tenant));
+        $model = Invoice::query()->findOrFail($invoice);
+
+        return response()->json([...self::describe($model, $invoices, $tenant), 'looks' => InvoiceController::looksOf($model, $invoices, $this->currentUser($request))]);
     }
 
     #[ApiOperation(
@@ -195,7 +199,7 @@ class InvoiceApiController extends Controller
         return response()->json([
             'problems' => $preview['problems'],
             'problem_details' => $invoices->problems($model, $preview),
-            'warnings' => $preview['warnings'],
+            'warnings' => [...$preview['warnings'], ...($invoices->agreedTime($model) === null ? [] : ['agreed_time']), ...($invoices->agreedHeld($model) === null ? [] : ['agreed_time_held'])],
             'notices' => $invoices->noticeTexts($preview),
             'totals' => $totals === null ? null : ['currency' => $model->currency, 'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'gross_minor' => $totals->grossMinor(), 'groups' => $totals->groups],
             'to_pay_minor' => $preview['rest']['gross_minor'] ?? $totals?->grossMinor(),
@@ -280,6 +284,19 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
+        summary: 'The XML of an issued e-invoice, byte for byte as archived and checked against its hash. Drafts and documents without an XML have none (404). Every download is audited.',
+        scope: 'invoices:read',
+        permission: 'invoices.view',
+        response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'],
+        tag: 'invoices',
+        notFound: true,
+    )]
+    public function xml(Request $request, string $invoice, Originals $originals, AuditLog $audit): Response
+    {
+        return InvoiceController::xmlFile(Invoice::query()->findOrFail($invoice), $this->currentUser($request), $originals, $audit);
+    }
+
+    #[ApiOperation(
         summary: 'An issued invoice, cancellation or credit note as a Word file (DOCX), made from its sealed content. Drafts have none (404). The PDF and the e-invoice stay the documents of record. Every download is audited.',
         scope: 'invoices:read',
         permission: 'invoices.view',
@@ -345,7 +362,7 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Draft an invoice from an approved, current service report version with amounts. "group_by": "package" (default) or "role"; one line per group and rate, each rounded once, to the amount total of the report. The time of the report is held by the draft; a version goes into one invoice only.',
+        summary: 'Draft an invoice from an approved, current service report version with amounts. "group_by": "package" (default) or "role"; one line per group and rate, each rounded once, to the amount total of the report. The time of the report is held by the draft; a version goes into one invoice only. A report with hours of a contract with an agreed price is refused (422 on report_id, with the contract and the way out).',
         scope: 'invoices:write',
         permission: 'invoices.create',
         response: [
@@ -653,6 +670,38 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
+        summary: 'Ask a second person for the approval an invoice, a cancellation or a credit note needs from the amount in the settings on: "action" and what that action takes ("seen", "reason", "lines"). Refused (422) when it needs none, when it was asked for already or when nobody else may give it. Needs invoices.finalize or, for a cancellation or a credit note, invoices.cancel.',
+        scope: 'invoices:issue',
+        permission: 'invoices.view',
+        response: self::INVOICE,
+        request: ['type' => 'object', 'required' => ['action'], 'properties' => ['action' => ['type' => 'string', 'enum' => ['finalize', 'cancel', 'credit']], 'seen' => ['type' => 'string', 'minLength' => 64, 'maxLength' => 64], 'reason' => ['type' => ['string', 'null'], 'maxLength' => 500], 'lines' => ['type' => 'object', 'additionalProperties' => ['type' => ['string', 'null']]]]],
+        tag: 'invoices',
+    )]
+    public function askLook(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        InvoiceController::askFor($request, $model, $invoices, $this->currentUser($request));
+
+        return response()->json([...self::describe($model->refresh(), $invoices, $tenant), 'looks' => InvoiceController::looksOf($model, $invoices, $this->currentUser($request))]);
+    }
+
+    #[ApiOperation(
+        summary: 'Approve or refuse what somebody else asked for. A changed draft has to be asked for again, and nobody approves what they wrote, changed or asked for. Not for tokens of an app: a person decides.',
+        scope: 'invoices:issue',
+        permission: 'invoices.approve',
+        response: self::INVOICE,
+        request: SecondLooks::ANSWER,
+        tag: 'invoices',
+    )]
+    public function decideLook(Request $request, string $invoice, string $look, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        InvoiceController::answerLook($request, $model, $look, $invoices, $this->currentUser($request));
+
+        return response()->json([...self::describe($model->refresh(), $invoices, $tenant), 'looks' => InvoiceController::looksOf($model, $invoices, $this->currentUser($request))]);
+    }
+
+    #[ApiOperation(
         summary: 'Cancel an issued invoice or take a credit note back by a document of its own with its own number; the answer is that document. Taking a credit note back needs a "reason". Paid or credited invoices are refused (422).',
         scope: 'invoices:issue',
         permission: 'invoices.cancel',
@@ -696,6 +745,22 @@ class InvoiceApiController extends Controller
     public function correct(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
     {
         return response()->json(self::describe($invoices->correct(Invoice::query()->findOrFail($invoice), $this->currentUser($request))->refresh(), $invoices, $tenant), 201);
+    }
+
+    #[ApiOperation(
+        summary: 'Set the reference of the fiscal device on a draft (empty takes it away). An issued document is refused (422): that is "fiscal-reference", with the scope invoices:issue.',
+        scope: 'invoices:write',
+        permission: 'invoices.finalize',
+        response: self::INVOICE,
+        request: ['type' => 'object', 'required' => ['fiscal_reference'], 'properties' => ['fiscal_reference' => ['type' => ['string', 'null'], 'maxLength' => 120]]],
+        tag: 'invoices',
+    )]
+    public function draftFiscal(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        $invoices->setFiscalReference($model, InvoiceController::fiscalInput($request)[0], null, $this->currentUser($request), draftOnly: true);
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant));
     }
 
     #[ApiOperation(

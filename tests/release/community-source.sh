@@ -26,7 +26,7 @@ done
 for path in README.md CONTRIBUTING.md LICENSE SECURITY.md CHANGELOG.md modules/Invoices/module.json deploy/docker/compose.yaml; do
     [[ -e "${work}/source/${path}" ]] || fail "${path} is missing"
 done
-! grep -qE '/api/v1/(dunning|signoffs|incoming-invoices|approvals)' "${work}/source/docs/api/openapi.json" || fail 'the API of a commercial edition is described'
+! grep -qE '/api/v1/(dunning|products|signoffs|incoming-invoices|approvals|service-desk)' "${work}/source/docs/api/openapi.json" || fail 'the API of a commercial edition is described'
 grep -q '/api/v1/quotes' "${work}/source/docs/api/openapi.json" || fail 'the API is missing'
 ! grep -qE 'ee/licensing|cannot enforce' "${work}"/source/docs/admin/*.md || fail 'internal procedures slipped out'
 echo 'ok: complete, and nothing of the commercial editions'

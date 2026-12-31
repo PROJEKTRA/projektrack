@@ -19,7 +19,9 @@ test('books a week with the keyboard', async ({ page }) => {
     await page.getByRole('dialog').locator('[name="name"]').fill('Consulting');
     await page.getByTestId('dialog-save').click();
     await expect(
-        page.getByRole('listitem').filter({ hasText: 'Consulting' }),
+        page
+            .locator('[data-test^="package-row-"]')
+            .filter({ hasText: 'Consulting' }),
     ).toBeVisible();
 
     await page.goto('/timesheets?date=2026-11-04');

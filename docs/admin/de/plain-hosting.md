@@ -7,15 +7,35 @@ Für Betreiber von geteiltem oder einfachem AMP-Hosting (S-0925): Apache, PHP, M
 - PHP 8.4 oder neuer, für Web und Kommandozeile, mit den Erweiterungen bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo, pdo_mysql, session, sodium, tokenizer, xml, xmlreader, xmlwriter und zip. Die Installation nennt eine fehlende. `intl` braucht seine Daten für alle Sprachen (manche kleinen Images von Alpine Linux lassen sie weg, das Paket heißt `icu-data-full`): Ohne sie stehen Beträge und Daten in englischer Schreibweise da, und die Systemprüfung sagt es.
 - MySQL 8.4 oder MariaDB 11.4 mit leerer Datenbank und einem Konto, das darin Tabellen anlegen darf. Eine Datenbank auf einem anderen Server wird über TLS erreicht: Setzen Sie `MYSQL_ATTR_SSL_CA` in `.env` auf die CA-Datei des Datenbankservers (PostgreSQL: `DB_SSLMODE=verify-full`). Die Systemprüfung warnt, wenn das fehlt.
 - Apache mit `mod_rewrite` und `AllowOverride`. Die Domain muss auf einen Unterordner (`public/`) zeigen.
-- Zugang zur Kommandozeile (SSH) und ein Cron-Eintrag jede Minute. Einen Web-Installer gibt es noch nicht.
+- Ein Cron-Eintrag jede Minute, angelegt im Hosting-Panel. Zum Installieren ist kein Zugang zur Kommandozeile (SSH) nötig; Aktualisierungen und manche Aufgaben weiter unten brauchen sie noch.
 - Ein eigener Hostname (kein Unterordner einer Website) mit Zertifikat. Beginnt `APP_URL` mit `https://`, leitet die Anwendung einfaches HTTP selbst auf HTTPS um; "force HTTPS" im Hosting-Panel schadet nicht. Hinter einem TLS-Proxy des Hosters tragen Sie ihn in `TRUSTED_PROXIES` ein, sonst weiß die Anwendung nicht, dass die Verbindung sicher ist. Die Systemprüfung warnt, wenn einfaches HTTP nicht auf HTTPS umgeleitet wird und wenn die Seiten auf `http://` verlinken, weil der Proxy nicht in `TRUSTED_PROXIES` steht.
 - Ein Konto auf einem Mailserver. Der erste Administrator erhält den Einrichtungslink per E-Mail.
 
 ## ZIP holen
 
-## Installieren
+## Auf der Seite installieren
 
-Die Befehle laufen im Ordner mit der Datei `artisan`. Heißt PHP 8.4 beim Hosting anders (zum Beispiel `php8.4`), verwenden Sie überall diesen Namen. Eine Einschränkung nach IP oder Passwort gehört in das Hosting-Panel; `public/.htaccess` öffnet seinen Ordner und wird bei Aktualisierungen ersetzt.
+Eine Kommandozeile ist nicht nötig. Halten Sie die Angaben der Datenbank und eines Mailkontos aus dem Hosting-Panel bereit.
+
+1. Entpacken Sie das ZIP in einen Ordner außerhalb jedes anderen Web-Roots. Richten Sie die Domain auf dessen Ordner `public`, nie auf den Ordner selbst. Schalten Sie zuerst ein Zertifikat für die Domain ein: Über `http://` fragt die Seite nichts ab.
+2. Öffnen Sie die Adresse. Die Seite fragt nach einem Code. Er steht in der Datei `storage/app/install-code.txt`; öffnen Sie sie im Dateimanager des Hostings oder über FTP. So kann nur installieren, wer an die Dateien kommt. Der Code gilt einen Tag. Nach fünf falschen Codes wartet die Seite 15 Minuten; löschen Sie die Datei, dann gibt es sofort einen neuen Code. Dürfen Sie die Datei nicht lesen, sind Webserver und FTP-Konto verschiedene Benutzer: Fragen Sie das Hosting oder nehmen Sie den Befehl weiter unten.
+3. Die Seite nennt, was dem Server fehlt. Schalten Sie es im Panel ein und wählen Sie "Erneut prüfen".
+4. Geben Sie Datenbank und Mailserver ein. Beide werden ausprobiert, bevor `.env` mit einem neuen Schlüssel geschrieben wird, nur für den Eigentümer lesbar. Enthält die Datenbank schon eine Firma, wird nichts geändert: Legen Sie deren alte Datei `.env` zurück. Eine Datenbank auf einem anderen Server, die TLS verlangt: Nehmen Sie den Befehl oder ergänzen Sie `MYSQL_ATTR_SSL_CA` danach in `.env`.
+5. Die Tabellen entstehen in mehreren kurzen Schritten. Lassen Sie die Seite offen. Sie können sie jederzeit schließen und später mit dem Code weitermachen.
+6. Legen Sie die Schlüssel für Sicherungen an und bewahren Sie die heruntergeladene Datei im Passwort-Tresor auf, nie auf dem Server, zusammen mit einer Kopie von `.env`: Ohne `APP_KEY` sind verschlüsselte Daten verloren.
+7. Kopieren Sie die Zeile für Cron in das Panel. Die Seite sagt, wann sie zum ersten Mal gelaufen ist.
+8. Geben Sie Ihre Firma und sich selbst ein. Die Seite zeigt den Link für Ihr Passwort einmal; derselbe Link kommt per E-Mail, sobald Cron läuft. Geht er verloren, wählen Sie auf der Anmeldeseite "Passwort vergessen?".
+9. Melden Sie sich an, schalten Sie die Zwei-Faktor-Anmeldung ein (Pflicht für Administratoren), öffnen Sie dann "Systemprüfung" und starten Sie sie.
+
+Von da an ist die Seite für immer geschlossen und ihre Adresse unbekannt wie jede andere, auch wenn `.env` verloren geht: Das sagt die Datei `storage/app/installed`. Sie geht mit `storage/app` in den Ordner einer neueren Ausgabe und in jede Sicherung. Löschen Sie sie nur, um mit einer leeren Datenbank neu zu beginnen.
+
+Hinter einem TLS-Proxy des Hosters setzen Sie danach `TRUSTED_PROXIES` in `.env` (siehe Voraussetzungen). Die 30 Tage von Business starten Sie auf der Seite Lizenz.
+
+Prüfen Sie, dass `https://<host>/.env` und `https://<host>/composer.json` mit 403 oder 404 antworten.
+
+## Mit dem Befehl installieren
+
+Der andere Weg, mit Zugang zur Kommandozeile (SSH). Beide tun dasselbe, und einer verweigert, solange der andere läuft. Die Befehle laufen im Ordner mit der Datei `artisan`. Heißt PHP 8.4 beim Hosting anders (zum Beispiel `php8.4`), verwenden Sie überall diesen Namen. Eine Einschränkung nach IP oder Passwort gehört in das Hosting-Panel; `public/.htaccess` öffnet seinen Ordner und wird bei Aktualisierungen ersetzt.
 
 1. Entpacken Sie das ZIP in einen Ordner außerhalb jedes anderen Web-Roots. Richten Sie die Domain auf dessen Ordner `public`, nie auf den Ordner selbst.
 2. Erster Lauf. Er schreibt `.env`, nur für Sie lesbar, mit einem erzeugten Schlüssel:
@@ -90,7 +110,8 @@ Alles darin ist synthetisch; niemand kann sich als Beispielperson anmelden, und 
 | Spesen mit Belegen, Genehmigung und Weiterberechnung an den Kunden | fertig |
 | Abschlagszahlungen | noch nicht gebaut |
 | Verschlüsselte Sicherung und Wiederherstellung auf einfachem Hosting | fertig |
-| Web-Installer, Nginx-Beispiel | noch nicht gebaut |
+| Installieren auf einer Seite, ohne Kommandozeile | fertig |
+| Nginx-Beispiel | noch nicht gebaut |
 
 ## Sicherung
 
@@ -98,7 +119,28 @@ Alles darin ist synthetisch; niemand kann sich als Beispielperson anmelden, und 
 2. Ab dann schreibt Cron jede Nacht eine verschlüsselte, signierte Sicherung nach `storage/backups` (14 Tage aufbewahrt). `php artisan projektrack:backup` schreibt sofort eine. Ohne `BACKUP_SIGNING_KEY` ist die Sicherung nicht signiert; der Befehl und die Systemprüfung warnen davor.
 3. Kopieren Sie die Sicherungen regelmäßig vom Server, zusammen mit einer Kopie von `.env`: Eine Sicherung enthält sie nicht, und ohne `APP_KEY` sind verschlüsselte Werte verloren.
 
-Zum Rotieren von `APP_KEY` tragen Sie den alten Schlüssel in `APP_PREVIOUS_KEYS` ein (durch Komma getrennt), wenn Sie den neuen setzen: Mail- und Chat-Aufträge in der Warteschlange sind mit `APP_KEY` verschlüsselt, ohne den alten Schlüssel in `APP_PREVIOUS_KEYS` schlagen die noch wartenden Aufträge fehl.
+### Niemand kommt hinein, weil das Büro eine neue Adresse hat
+
+Eine Firma kann Personen nur aus ihren eigenen Netzen hineinlassen (**Verwaltung** > **Netze für die Anmeldung**). Ändert sich ihre Adresse, setzen Sie `SIGN_IN_ADDRESSES=off` in `.env`. Dann kommen alle wieder hinein, in jeder Firma dieser Installation. Berichtigen Sie die Liste und nehmen Sie die Zeile wieder heraus, dann gelten die Listen wie zuvor; bis dahin warnt die Systemprüfung. Hinter einem Proxy funktionieren die Listen nur, wenn genau dieser Proxy in `TRUSTED_PROXIES` steht.
+
+### Wenn jemand anderes `APP_KEY` kennt
+
+Machen Sie eine Sicherung und führen Sie dann `php artisan projektrack:key:rotate` als der Benutzer aus, dem die Dateien gehören. Der Befehl schreibt einen neuen Schlüssel in `.env`, behält den alten in `APP_PREVIOUS_KEYS` und schreibt jeden verschlüsselten Wert und die Hashes der Bankkonten neu, während gearbeitet wird.
+
+- Führen Sie ihn zehn Minuten später noch einmal mit `--values-only` aus. So erfasst er auch, was im Moment des Wechsels gerade gespeichert wurde.
+- Wird er abgebrochen, starten Sie ihn erneut: Er macht ohne weiteren neuen Schlüssel weiter. Alles bleibt jederzeit lesbar.
+- Mit `--sign-out` melden sich alle neu an, offene Einladungen und Links für ein neues Passwort enden. Nutzen Sie das, wenn `.env` in falsche Hände kam.
+- Lassen Sie den alten Schlüssel in `APP_PREVIOUS_KEYS`. Das frühere Prüfprotokoll und freigegebene Statusberichte werden damit geprüft.
+- Legen Sie eine Kopie der neuen `.env` in den Passwort-Tresor und behalten Sie ältere Kopien so lange wie die Sicherungen dieser Tage: Jede Sicherung braucht die `.env` ihres Tages.
+- Der Befehl zählt fehlgeschlagene Aufträge mit Texten, die der alte Schlüssel noch öffnet, zum Beispiel eine E-Mail, die nicht gesendet werden konnte. Versuchen Sie sie erneut mit `php artisan queue:retry all`, oder entfernen Sie alle fehlgeschlagenen mit `php artisan queue:flush`.
+- Sagt er, dass gemerkte Zahler bleiben, wie sie sind, fehlt in `APP_PREVIOUS_KEYS` ein früherer Schlüssel. Ergänzen Sie ihn und führen Sie den Befehl noch einmal mit `--values-only` aus.
+- Der Befehl nennt Tabellen mit Werten, die kein Schlüssel öffnet. Geben Sie diese neu ein, zum Beispiel das Passwort eines Postfachs.
+- Ein mit `projektrack:data-reset:grant` gegebenes Recht, die Daten der Firma zu löschen, endet. Geben Sie es bei Bedarf neu.
+- Die Passwörter für Datenbank und E-Mail in `.env` ändert der Befehl nicht. Ändern Sie sie beim Hoster, wenn jemand anderes die Datei kannte.
+
+Ohne Kommandozeile tragen Sie den Befehl für einen einzigen Zeitpunkt heute in die Zeitplanung des Hosters ein, zum Beispiel `php /path/to/projektrack/artisan projektrack:key:rotate`, und löschen den Eintrag, sobald er gelaufen ist: Jeder Lauf macht einen neuen Schlüssel.
+
+Haben Sie `APP_KEY` früher von Hand geändert, tragen Sie den alten in `APP_PREVIOUS_KEYS` ein (durch Komma getrennt) und führen den Befehl mit `--values-only` aus. Vor 0.31 wurden Bankkonten und gemerkte Zahler nach einem solchen Wechsel nicht mehr gefunden; das behebt es.
 
 Die Systemprüfung warnt, wenn die neueste Sicherung älter als 26 Stunden oder nicht signiert ist, und auf MySQL oder MariaDB, wenn eine Tabelle keine Transaktionen unterstützt (MyISAM): Dort lässt sich eine gescheiterte Wiederherstellung oder Aktualisierung nicht zurücknehmen.
 
@@ -115,7 +157,9 @@ Wird eine Rechnung, ein Storno oder eine Gutschrift ausgestellt, wird ihr PDF (u
 
 ## Neueres ZIP
 
-Auf einfachem Hosting gibt es noch keine automatische Aktualisierung.
+Ab Version 0.31 mit MySQL oder MariaDB: **Verwaltung** > **Updates** > **Jetzt aktualisieren**, ohne Kommandozeile. Schlägt es fehl, läuft von selbst wieder die vorige Version mit den Daten von vorher. Zurück innerhalb von 24 Stunden: `php artisan projektrack:update:back`; dann geht alles verloren, was seit dem Update eingegeben wurde. Die Schritte, der Rückweg ohne Kommandozeile und was zu tun ist, wenn auch er scheitert: [Anleitung auf Englisch](../plain-hosting.md#update).
+
+Von Hand, zum Beispiel mit PostgreSQL oder einer älteren Version als 0.31:
 
 1. Prüfen Sie ein signiertes Release aus dem alten Ordner (`docs/admin/releases.md`), dann `php artisan projektrack:backup`, und kopieren Sie die Datei vom Server.
 2. `php artisan down`
@@ -229,3 +273,4 @@ Auch diese beiden startet der Scheduler; jeder lässt sich auch von Hand ausfüh
 |---|---|---|
 | `php artisan projektrack:work:prune` | täglich, 04:20 | Entfernt Vorgänge und Kommentare, die vor mehr als 90 Tagen gelöscht wurden, endgültig und mit ihren Dateien. Vorgänge mit gebuchter Zeit behalten Nummer und Titel. Läuft auch, wo das Modul Vorgänge ausgeschaltet ist. |
 | `php artisan projektrack:addresses:look` | montags, 05:10 | Prüft, ob eigene Adressen noch auf diesen Server führen, und benachrichtigt die Administratoren, wenn eine zweimal hintereinander woandershin führt. |
+| `php artisan projektrack:servicedesk:clocks` (neu in 0.32) | jede Minute | Benachrichtigt, wer eine Anfrage des Service-Desk hat, wenn ihre Zielzeit abläuft oder abgelaufen ist, je einmal. War der Server aus, zählt der Moment, in dem die Zeit abgelaufen ist. |

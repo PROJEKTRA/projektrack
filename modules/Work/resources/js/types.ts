@@ -38,6 +38,9 @@ export type Row = {
     priority: string;
     assignee: Named | null;
     sprint_id: string | null;
+    /** Only where the company has products; no field at all without them. */
+    release?: Named | null;
+    size?: string | null;
     points: string | null;
     estimate_minutes: number | null;
     start_date: string | null;
@@ -55,6 +58,10 @@ export type Options = {
     people: Named[];
     packages: Named[];
     sprints: Named[];
+    /** Releases of the product of the project; missing where there are none to see. */
+    releases?: Named[];
+    /** Where the product of the project counts in sizes. */
+    sizes?: string[];
     parents: (Named & { level: number })[];
     labels: string[];
     priorities: string[];
@@ -72,6 +79,15 @@ export type Details = Row & {
     resolved_at: string | null;
     work_package: Named | null;
     sprint: Named | null;
+    /** The plan of a product that holds the task or its epic. */
+    initiative?: (Named & { href: string }) | null;
+    /** The idea of a product it was made of. */
+    idea?: {
+        name: string;
+        votes: number;
+        customers: number;
+        href: string;
+    } | null;
     parent: { id: string; key: string; title: string } | null;
     children: Row[];
     transitions: {
@@ -79,6 +95,8 @@ export type Details = Row & {
         name: string;
         to: string;
         comment: boolean;
+        /** It needs an approval: "ask" for it, or "off" where nobody can be asked. */
+        approval: 'ask' | 'off' | null;
         missing: string[];
     }[];
     links: { id: string; kind: string; issue: Row }[];
@@ -106,6 +124,8 @@ export type Details = Row & {
         by: string;
         /** Name of the rule that made the change, on behalf of the person. */
         rule: string | null;
+        /** Where the reader can see what that rule did. */
+        run: string | null;
         field: string;
         name: string | null;
         old: string | null;
@@ -115,6 +135,8 @@ export type Details = Row & {
         minutes: number;
         book: boolean;
         today: string;
+        /** Who else reads a note on this time. */
+        hint: string | null;
         /** The own running timer, here or elsewhere (S-1756). */
         timer: { here: boolean; started_at: string } | null;
         /** The job roles to choose from, the usual one first; empty without a choice. */

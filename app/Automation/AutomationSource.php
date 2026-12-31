@@ -17,14 +17,19 @@ use Illuminate\Validation\ValidationException;
  * for a rule it does as the person the rule belongs to, with the same checks
  * as for that person at the screen.
  *
- * Keys are kept in the rules of companies, so they never change.
+ * Keys are kept in the rules of companies, so they never change. An "amount" is kept with a point, or holds words
+ * that are filled in later; what can be read is up to wrong().
  *
- * @phpstan-type Option array{value: string, text: string}
- * @phpstan-type Setting array{key: string, label: string, name?: string, kind: 'text'|'long'|'number'|'decimal'|'choice'|'choices'|'query'|'steps', required: bool, options?: list<Option>, words?: false, range?: array{min: string, max: string, digits: int, error: string}}
+ * An amount with "currency_of" is in the currency of the option chosen in that setting. "none" names what an empty
+ * choice means; a setting with "when" counts only while another one has one of these values. A "list" holds up to "max"
+ * entries, each with the settings of "each".
+ *
+ * @phpstan-type Option array{value: string, text: string, projects?: list<string>, currency?: string}
+ * @phpstan-type Setting array{key: string, label: string, name?: string, kind: 'text'|'long'|'number'|'decimal'|'amount'|'choice'|'choices'|'query'|'steps'|'list', required: bool, options?: list<Option>, words?: false, keeps?: true, currency_of?: string, range?: array{min: string, max: string, digits: int, error: string}, none?: string, when?: array{0: string, 1: list<string>}, max?: int, each?: list<array<string, mixed>>}
  * @phpstan-type Trigger array{key: string, label: string, items: string|null, permission: string, also?: list<string>, settings: list<Setting>, values: list<string>, manual?: bool}
  * @phpstan-type Action array{key: string, label: string, items: string|null, settings: list<Setting>}
- * @phpstan-type Field array{key: string, label: string, kind: 'money'|'number'|'choices', unit?: int, options?: list<Option>}
- * @phpstan-type Condition array{field: string, op: string, value: string|list<string>, currency?: string}
+ * @phpstan-type Field array{key: string, label: string, kind: 'money'|'number'|'choices'|'window', unit?: int, options?: list<Option>}
+ * @phpstan-type Condition array{field: string, op: string, value: string|list<string>, currency?: string, from?: string, to?: string, holidays?: bool}
  * @phpstan-type Step array{do: string, settings: array<string, mixed>, item?: string}
  * @phpstan-type Template array{name: string, hint: string, content: array{trigger: string, on: array<string, mixed>, query: string, conditions?: list<Condition>, steps: list<Step>}}
  */
@@ -82,6 +87,27 @@ abstract class AutomationSource
     public function asks(): array
     {
         return [];
+    }
+
+    /**
+     * Texts of a step that asks people which leave the company by themselves, such as a question to a customer (S-2000).
+     *
+     * @param  array<string, mixed>  $settings
+     * @return list<string>
+     */
+    public function leaves(string $action, array $settings): array
+    {
+        return [];
+    }
+
+    /**
+     * The name under which a step keeps a value for those after it, which use it as the word "kept.<name>" (S-1889).
+     *
+     * @param  array<string, mixed>  $settings
+     */
+    public function keeps(string $action, array $settings): ?string
+    {
+        return null;
     }
 
     /** @return array<string, string> these words for one item, in the language set now */
@@ -145,6 +171,22 @@ abstract class AutomationSource
         return null;
     }
 
+    /**
+     * The right that the words of a step need which stand in the log, and the name of the step for who does not have it.
+     *
+     * @return array{right: string, label: string}|null null when anybody who reads the log may read them
+     */
+    public function reads(string $action): ?array
+    {
+        return null;
+    }
+
+    /** A sentence for the page of a rule on how the steps of this module did for it (S-1913); null when there is nothing to say to this person. */
+    public function figure(string $ruleId, User $user): ?string
+    {
+        return null;
+    }
+
     /** When a trigger that follows the clock is due next; null for all others. */
     public function next(string $trigger, mixed $settings, CarbonImmutable $after): ?CarbonImmutable
     {
@@ -152,7 +194,8 @@ abstract class AutomationSource
     }
 
     /**
-     * What does not fit together in the settings of a step, asked when the rule is saved.
+     * What does not fit together in the settings of a step, asked when the rule is saved, and again wherever a rule
+     * from before is shown.
      *
      * @param  array<string, mixed>  $settings
      * @return array{0: string, 1: string}|null setting and message

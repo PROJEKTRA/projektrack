@@ -14,9 +14,10 @@ use App\Samples\Samples;
 use App\Samples\SampleSource;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
+use Modules\Crm\Contracts\SampleCustomer;
 
 /** Three invented clients with a contact each (S-1798). */
-final class SampleClients implements SampleSource
+final class SampleClients implements SampleCustomer, SampleSource
 {
     /** Invented; no such firm is meant. */
     private const array NAMES = ['Lipa', 'Orbita', 'Vidra'];
@@ -50,19 +51,36 @@ final class SampleClients implements SampleSource
 
     public function make(array $ids, User $actor, string $locale): array
     {
-        $home = $this->tenant->current();
         $made = ['companies' => [], 'contacts' => []];
         foreach (self::NAMES as $i => $name) {
-            $company = $this->companies->create([
-                'company' => ['name' => Samples::mark($name, $locale), 'kind' => 'customer', 'document_locale' => $locale, 'currency' => $home->base_currency, 'payment_days' => 14, 'einvoice_format' => 'pdf'],
-                'tax' => ['tax_status' => 'domestic', 'country_code' => $home->country_code],
-                'address' => ['line1' => __('crm:samples.street', ['number' => $i + 1], $locale), 'postal_code' => '00000', 'city' => __('crm:samples.city', [], $locale), 'country_code' => $home->country_code],
-                'contacts' => [['first_name' => null, 'last_name' => __('crm:samples.contact', [], $locale), 'email' => 'info@'.strtolower($name).'.example', 'invoice_recipient' => true]],
-            ], $actor);
+            $company = $this->create($name, $i + 1, 'info@'.strtolower($name).'.example', $locale, $actor);
             $made['companies'][$company->id] = $company->name;
             foreach ($company->contacts()->get() as $contact) {
                 $made['contacts'][$contact->id] = self::contact($contact);
             }
+        }
+
+        return $made;
+    }
+
+    private function create(string $name, int $street, ?string $email, string $locale, User $actor): Company
+    {
+        $home = $this->tenant->current();
+
+        return $this->companies->create([
+            'company' => ['name' => Samples::mark($name, $locale), 'kind' => 'customer', 'document_locale' => $locale, 'currency' => $home->base_currency, 'payment_days' => 14, 'einvoice_format' => 'pdf'],
+            'tax' => ['tax_status' => 'domestic', 'country_code' => $home->country_code],
+            'address' => ['line1' => __('crm:samples.street', ['number' => $street], $locale), 'postal_code' => '00000', 'city' => __('crm:samples.city', [], $locale), 'country_code' => $home->country_code],
+            'contacts' => [['first_name' => null, 'last_name' => __('crm:samples.contact', [], $locale), 'email' => $email, 'invoice_recipient' => true]],
+        ], $actor);
+    }
+
+    public function one(string $locale, User $actor): array
+    {
+        $company = $this->create('Breza', count(self::NAMES) + 1, null, $locale, $actor);
+        $made = ['companies' => [$company->id => $company->name], 'contacts' => []];
+        foreach ($company->contacts()->get() as $contact) {
+            $made['contacts'][$contact->id] = self::contact($contact);
         }
 
         return $made;

@@ -9,6 +9,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Notifications\NotificationPreferences;
 use App\Settings\Settings;
 use Illuminate\Http\RedirectResponse;
@@ -36,6 +37,15 @@ class NotificationSettingsController extends Controller
 
     public function update(Request $request, NotificationPreferences $preferences, AuditLog $audit): RedirectResponse
     {
+        self::keep($request, $this->currentUser($request), $preferences, $audit);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:flash.settings_saved')]);
+
+        return back();
+    }
+
+    /** What is left out stays as it is; also for the API. */
+    public static function keep(Request $request, User $user, NotificationPreferences $preferences, AuditLog $audit): void
+    {
         /** @var array{mail?: array<string, mixed>, frequency?: array<string, string>} $valid */
         $valid = $request->validate([
             'mail' => ['sometimes', 'array'],
@@ -44,7 +54,6 @@ class NotificationSettingsController extends Controller
             'frequency.*' => ['string', Rule::in(NotificationPreferences::FREQUENCIES)],
         ]);
 
-        $user = $this->currentUser($request);
         $mail = [];
         foreach ($valid['mail'] ?? [] as $type => $on) {
             $mail[(string) $type] = filter_var($on, FILTER_VALIDATE_BOOLEAN);
@@ -59,9 +68,5 @@ class NotificationSettingsController extends Controller
             'mail_off' => array_column(array_values(array_filter($types, fn (array $type): bool => ! $type['mail'])), 'type'),
             ...($digest === [] ? [] : ['digest' => $digest]),
         ]);
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:flash.settings_saved')]);
-
-        return back();
     }
 }

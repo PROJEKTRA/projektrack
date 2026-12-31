@@ -20,7 +20,7 @@ final class KeepLayoutVersion
 
     public function handle(SettingsSaving $saving): void
     {
-        if ($saving->component !== 'invoices' || ! request()->routeIs('admin.settings.update')) {
+        if ($saving->component !== 'invoices' || ! request()->routeIs('admin.settings.update', 'api.v1.settings.update')) {
             return;
         }
         $before = $this->settings->get('invoices.design');

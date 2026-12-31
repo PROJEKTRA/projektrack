@@ -9,6 +9,9 @@
 set -Eeuo pipefail
 
 cd "$(dirname "$0")/../../deploy/docker"
+# shellcheck source=tests/docker/ports.sh
+. ../../tests/docker/ports.sh
+ports ..
 
 DOMAIN=projektrack.localhost
 REPO=127.0.0.1:5000/projektrack
@@ -48,7 +51,7 @@ fails_wait() { ! wait "$1"; }
 said() { grep -q "$1" "${work}/out"; }
 
 say 'Images: 0.9.1, 0.9.2, and two broken ones'
-docker run -d --name ci-registry -p 127.0.0.1:5000:5000 registry:2 >/dev/null
+docker run -d --name ci-registry -p 127.0.0.1:5000:5000 registry:2@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373 >/dev/null
 docker build -q -f Dockerfile --build-arg PROJEKTRACK_VERSION=0.9.1 -t projektrack:v0 ../.. >/dev/null
 openssl genpkey -algorithm ed25519 -out "${work}/key.pem" 2>/dev/null
 openssl genpkey -algorithm ed25519 -out "${work}/foreign.pem" 2>/dev/null

@@ -71,11 +71,18 @@ final class DayParts
     /**
      * Minutes of a day a person need not work because of its absences, never more than there are.
      *
-     * @param  Collection<int, AbsenceDay>|null  $days  of one date
+     * @param  iterable<AbsenceDay>|null  $days  of one date
      */
-    public static function minutesOff(?Collection $days, int $target): int
+    public static function minutesOff(?iterable $days, int $target): int
     {
-        return $days === null ? 0 : min($target, intdiv($target * min(2, array_sum($days->map(fn (AbsenceDay $d): int => $d->halves)->all())), 2) + array_sum($days->map(fn (AbsenceDay $d): int => $d->minutes ?? 0)->all()));
+        // A loop: a year of 200 people asks this for each of their days.
+        $halves = $minutes = 0;
+        foreach ($days ?? [] as $day) {
+            $halves += $day->halves;
+            $minutes += $day->minutes ?? 0;
+        }
+
+        return min($target, intdiv($target * min(2, $halves), 2) + $minutes);
     }
 
     /**

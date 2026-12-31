@@ -89,7 +89,7 @@ function mgBought(array $minor): void
         /** @param array<string, int> $minor */
         public function __construct(private array $minor) {}
 
-        public function byWorkPackage(string $projectId, string $currency): array
+        public function byWorkPackage(string|array $projectIds, string $currency, ?string $from = null, ?string $to = null): array
         {
             return $this->minor;
         }
@@ -245,9 +245,18 @@ it('counts a down payment and its final invoice once', function () {
     config(['projektrack.down_payments' => ['DE' => ['registered']]]);
     $this->contract->update(['contract_type' => 'fixed_price']);
     $down = app(Invoices::class)->downPayment($this->company->id, $this->project->id, 'EUR', ['standard' => 100_000], 300_000, null, 'SOW-1', $this->controller);
-    app(Invoices::class)->finalizeUnseen($down, $this->controller);
+    $down = app(Invoices::class)->finalizeUnseen($down, $this->controller)->refresh();
     // The only contract of the project: no number is needed.
     expect(mgTotals($this->contract))->toMatchArray(['invoiced_net_minor' => 30_000, 'margin_minor' => 30_000, 'margin_percent' => 100]);
+    app(Invoices::class)->pay($down, '2026-11-19', $down->gross_minor, null, $this->controller);
+    $final = app(Invoices::class)->draft($this->company->id, '2026-11-01', '2026-11-19', [['description' => 'Whole price', 'quantity' => '1', 'unit' => 'flat', 'unit_price' => '1000.00', 'rate_class' => 'standard']], $this->controller);
+    $final->update(['project_id' => $this->project->id, 'contract_number' => 'SOW-1']);
+    app(Invoices::class)->takeOff($final->refresh(), [$down->id], $this->controller);
+    $final = app(Invoices::class)->finalizeUnseen($final->refresh(), $this->controller);
+    expect($final->net_minor)->toBe(70_000)->and(mgTotals($this->contract)['invoiced_net_minor'])->toBe(100_000);
+    // With the final invoice cancelled the down payment is what is left.
+    app(Invoices::class)->cancel($final->refresh(), $this->controller);
+    expect(mgTotals($this->contract)['invoiced_net_minor'])->toBe(30_000);
 });
 
 it('counts what an app or a person without the right to invoices may not see nowhere', function () {

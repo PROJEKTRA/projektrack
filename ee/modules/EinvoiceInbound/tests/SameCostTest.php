@@ -19,10 +19,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Modules\Crm\Domain\Companies;
+use Modules\Crm\Domain\Company;
 use Modules\EinvoiceInbound\Domain\IncomingInvoice;
 use Modules\EinvoiceInbound\Domain\SameCost;
 use Modules\Expenses\Domain\Expense;
+use Modules\Projects\Domain\Figures;
 use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\WorkPackage;
 
 /*
  * S-1833: a purchase entered as an expense and received as an invoice of the supplier counts once, but only
@@ -235,4 +238,27 @@ it('answers over the API, for a token that may also read expenses', function () 
     $this->putJson("{$url}/same-cost", ['expense_id' => $expense->id, 'same' => true])->assertOk()->assertExactJson(['same' => true]);
     $this->getJson($url)->assertOk()->assertJsonPath('same_costs.0.id', $expense->id)->assertJsonPath('same_costs.0.same', true);
     expect(SameCost::query()->sole()->same)->toBeTrue();
+});
+
+it('leaves the cost of a project alone until the invoice is assigned to one, and counts neither when the customer pays the expense', function () {
+    app(Settings::class)->save('projects', ['expenses_in_cost_from' => '2026-01-01'], $this->controller, only: true);
+    $expense = sameExpense();
+    $invoice = sameBill_();
+    $cost = function (): array {
+        app()->forgetScopedInstances();
+        $line = app(Figures::class)->lines([$this->project->refresh()], $this->controller->fresh())[$this->project->id];
+
+        return [$line['purchased_minor'], $line['own_expenses_counted_minor'], $line['cost_total_minor']];
+    };
+    expect($cost())->toBe([0, 10_084, 10_084]);
+    // Said to be the same, while the invoice is on no project yet: the expense still counts.
+    sameAnswer($invoice, $expense, true)->assertSessionHasNoErrors();
+    expect($cost())->toBe([0, 10_084, 10_084]);
+    $package = WorkPackage::query()->create(['project_id' => $this->project->id, 'name' => 'Paper', 'wbs_code' => '1', 'path' => '1', 'sort_order' => 1, 'status' => 'open', 'billable' => true]);
+    $supplier = Company::query()->create(['number' => 'C-09001', 'name' => 'Papir d.o.o.', 'kind' => 'supplier', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+    $this->put("/incoming-invoices/{$invoice->id}/allocations", ['supplier_company_id' => $supplier->id, 'allocations' => [['work_package_id' => $package->id, 'cost_category' => 'license', 'amount_minor' => 10_084]]])->assertSessionHasNoErrors();
+    expect($cost())->toBe([10_084, 0, 10_084]);
+    // Passed on to the customer it is in no income, so its invoice is in no cost.
+    DB::table('expenses')->where('id', $expense->id)->update(['rebillable' => true]);
+    expect($cost())->toBe([0, 0, 0]);
 });

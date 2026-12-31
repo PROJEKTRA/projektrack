@@ -50,6 +50,8 @@ const props = defineProps<{
     };
     options: Options;
     mayDelete: boolean;
+    /** The product whose order the project can take over. */
+    product?: { name: string; href: string } | null;
 }>();
 
 defineOptions({
@@ -194,6 +196,11 @@ function removeSprint(s: Sprint): void {
             />
             <div class="flex flex-wrap gap-2">
                 <ShortcutHelp />
+                <Button v-if="product" variant="outline" as-child>
+                    <Link :href="product.href" data-test="product-order">{{
+                        $t('work:backlog.product_order', { name: product.name })
+                    }}</Link>
+                </Button>
                 <Button
                     v-if="backlog.may.sprints"
                     variant="outline"

@@ -9,6 +9,7 @@ namespace App\Auth;
 
 use App\Models\User;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Crypt;
@@ -45,7 +46,8 @@ final class KnownDevice
         }
 
         try {
-            $data = json_decode(Crypt::decryptString($value), true);
+            // Only the current key: who knows an earlier one could make such a cookie (S-1881).
+            $data = json_decode(new Encrypter(Crypt::getKey(), config()->string('app.cipher'))->decryptString($value), true);
         } catch (DecryptException) {
             return null;
         }

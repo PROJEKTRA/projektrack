@@ -104,11 +104,30 @@ final class Directory implements ProjectDirectory
         return $c === null ? null : ['id' => $c->id, 'number' => $c->number, 'project_id' => $c->project_id, 'budget_minutes' => $c->budget_minutes];
     }
 
+    public function agreedContracts(string $projectId): array
+    {
+        return Lists::strings(Contract::query()->where('project_id', $projectId)->whereIn('contract_type', Figures::AGREED)->pluck('id'));
+    }
+
     public function retainers(?array $ids = null): array
     {
         $query = Contract::query()->whereIn('contract_type', ['retainer', 'maintenance'])->orderBy('number')->orderBy('id');
         $ids === null ? $query->where('status', 'active') : $query->whereIn('id', $ids);
-        $contracts = $query->limit(500)->get();
+
+        return $this->withCompanies($query->limit(500)->get());
+    }
+
+    public function contracts(?array $ids = null): array
+    {
+        return $this->withCompanies(Contract::query()->when($ids !== null, fn (Builder $q) => $q->whereIn('id', $ids))->orderBy('number')->orderBy('id')->get());
+    }
+
+    /**
+     * @param  Collection<int, Contract>  $contracts
+     * @return array<string, array{id: string, number: string, company_id: string, active: bool, start_date: string|null, end_date: string|null}>
+     */
+    private function withCompanies(Collection $contracts): array
+    {
         $projects = Project::query()->whereIn('id', $contracts->pluck('project_id'))->get(['id', 'tenant_id', 'company_id'])->keyBy('id');
         $result = [];
         foreach ($contracts as $c) {

@@ -64,6 +64,8 @@ export type Version = {
     discount_minor: number;
     net_minor: number;
     gross_minor: number | null;
+    /** Whom the document names, as it goes out. */
+    buyer: { name: string; address: string } | null;
     decided_on: string | null;
     decided_name: string | null;
     decision_note: string | null;

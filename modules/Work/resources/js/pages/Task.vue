@@ -5,7 +5,8 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ArrowRight } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, defineAsyncComponent, ref } from 'vue';
+import type { Component } from 'vue';
 import { toast } from 'vue-sonner';
 import RuleController from '@/actions/Modules/Automation/Http/RuleController';
 import BoardController from '@/actions/Modules/Work/Http/BoardController';
@@ -35,7 +36,19 @@ const props = defineProps<{
     options: Options;
     /** Automation rules this person may start on the task. */
     rules: Named[];
+    /** It waits for an approval; the way there only for who is part of it (S-1909). */
+    approval?: { url: string | null } | null;
+    /** What the service desk adds for the request of a customer (S-1896). */
+    panel?: Record<string, unknown> | null;
 }>();
+
+// Part of the Business Edition, so the file may be missing.
+const [loadPart] = Object.values(
+    import.meta.glob<{ default: Component }>(
+        '../../../../../ee/modules/ServiceDesk/resources/js/components/CustomerPart.vue',
+    ),
+);
+const CustomerPart = loadPart ? defineAsyncComponent(loadPart) : null;
 
 defineOptions({
     layout: (page: { issue: Details }) => ({
@@ -100,10 +113,13 @@ function go(chosen: Details['transitions'][number]): void {
 }
 
 function send(): void {
-    step.post(IssueController.move.url(props.issue.id), {
-        ...stay,
-        onSuccess: () => (way.value = null),
-    });
+    const asks = props.issue.transitions.some(
+        (w) => w.key === step.transition && w.approval,
+    );
+    step.post(
+        (asks ? IssueController.ask : IssueController.move).url(props.issue.id),
+        { ...stay, onSuccess: () => (way.value = null) },
+    );
 }
 
 function assign(id: string | null): void {
@@ -254,6 +270,7 @@ const facts = computed(() => {
         ['reporter', i.reporter.name],
         ['priority', t(`work:priority.${i.priority}`)],
         ['sprint', i.sprint?.name],
+        ['release', i.release?.name],
         ['work_package', i.work_package?.name],
         [
             'estimate',
@@ -261,6 +278,7 @@ const facts = computed(() => {
                 ? null
                 : formatHours(i.estimate_minutes),
         ],
+        ['size', i.size],
         ['points', i.points ? formatDecimal(String(i.points)) : null],
         ['start_date', i.start_date ? formatDay(i.start_date) : null],
         ['due_date', i.due_date ? formatDay(i.due_date) : null],
@@ -323,6 +341,14 @@ function value(field: string, text: string | null): string {
                     <bdi v-else>{{ issue.title }}</bdi>
                 </h1>
                 <p class="flex flex-wrap gap-1">
+                    <Badge v-if="approval" data-test="waiting-approval">
+                        <Link v-if="approval.url" :href="approval.url">{{
+                            $t('work:waiting_approval')
+                        }}</Link>
+                        <template v-else>{{
+                            $t('work:waiting_approval')
+                        }}</template>
+                    </Badge>
                     <Badge
                         v-for="l in issue.labels"
                         :key="l"
@@ -402,11 +428,32 @@ function value(field: string, text: string | null): string {
                         <Button
                             class="w-full"
                             variant="outline"
-                            :disabled="w.missing.length > 0 || step.processing"
+                            :disabled="
+                                w.missing.length > 0 ||
+                                step.processing ||
+                                w.approval === 'off' ||
+                                (w.approval !== null && !!approval)
+                            "
                             :data-test="`go-${w.key}`"
                             @click="go(w)"
-                            ><bdi>{{ w.name }}</bdi></Button
+                            ><bdi>{{
+                                w.approval
+                                    ? $t('work:ask_approval', { name: w.name })
+                                    : w.name
+                            }}</bdi></Button
                         >
+                        <p
+                            v-if="w.approval"
+                            class="text-sm text-muted-foreground"
+                        >
+                            {{
+                                $t(
+                                    w.approval === 'off'
+                                        ? 'work:errors.approval_off'
+                                        : 'work:ask_approval_hint',
+                                )
+                            }}
+                        </p>
                         <p
                             v-if="w.missing.length > 0"
                             class="text-sm text-muted-foreground"
@@ -493,6 +540,46 @@ function value(field: string, text: string | null): string {
                                 <bdi>{{ text }}</bdi>
                             </dd>
                         </div>
+                        <div v-if="issue.initiative">
+                            <dt class="text-muted-foreground">
+                                {{ $t('work:field.initiative') }}
+                            </dt>
+                            <dd>
+                                <Link
+                                    :href="issue.initiative.href"
+                                    class="underline underline-offset-4"
+                                    ><bdi>{{
+                                        issue.initiative.name
+                                    }}</bdi></Link
+                                >
+                            </dd>
+                        </div>
+                        <div v-if="issue.idea">
+                            <dt class="text-muted-foreground">
+                                {{ $t('work:field.idea') }}
+                            </dt>
+                            <dd>
+                                <Link
+                                    :href="issue.idea.href"
+                                    class="underline underline-offset-4"
+                                    ><bdi>{{ issue.idea.name }}</bdi></Link
+                                >
+                                <span class="block text-muted-foreground"
+                                    >{{
+                                        $t('work:idea_votes', {
+                                            n: issue.idea.votes,
+                                        })
+                                    }}<template v-if="issue.idea.customers"
+                                        >,
+                                        {{
+                                            $t('work:idea_customers', {
+                                                n: issue.idea.customers,
+                                            })
+                                        }}</template
+                                    ></span
+                                >
+                            </dd>
+                        </div>
                         <div
                             v-for="f in issue.fields.filter(
                                 (x) => x.text !== '',
@@ -521,6 +608,8 @@ function value(field: string, text: string | null): string {
             <div
                 class="min-w-0 space-y-8 self-start rounded-card border bg-card p-6 lg:col-start-1 lg:row-start-1"
             >
+                <CustomerPart v-if="panel && CustomerPart" v-bind="panel" />
+
                 <section v-if="issue.description">
                     <h2 class="sr-only">{{ $t('work:field.description') }}</h2>
                     <p class="break-words whitespace-pre-wrap" dir="auto">
@@ -893,6 +982,13 @@ function value(field: string, text: string | null): string {
                             >{{ $t('work:time.book') }}</Button
                         >
                         <InputError class="col-span-full" :message="refused" />
+                        <p
+                            v-if="issue.time.hint"
+                            class="col-span-full text-sm text-muted-foreground"
+                            data-test="time-hint"
+                        >
+                            {{ issue.time.hint }}
+                        </p>
                     </form>
                 </section>
 
@@ -990,7 +1086,11 @@ function value(field: string, text: string | null): string {
                             v-model="comment.body"
                             name="body"
                             :people="options.people"
-                            :label="$t('work:comment_hint')"
+                            :label="
+                                panel
+                                    ? $t('work:comment_internal')
+                                    : $t('work:comment_hint')
+                            "
                             :error="comment.errors.body"
                             :maxlength="10000"
                             required
@@ -1016,7 +1116,15 @@ function value(field: string, text: string | null): string {
                                 h.by || $t('work:system')
                             }}</bdi
                             ><template v-if="h.rule"
-                                >&ensp;<bdi>{{
+                                >&ensp;<Link
+                                    v-if="h.run"
+                                    :href="h.run"
+                                    class="text-link underline-offset-4 hover:underline"
+                                    data-test="run-of-rule"
+                                    ><bdi>{{
+                                        $t('work:by_rule', { rule: h.rule })
+                                    }}</bdi></Link
+                                ><bdi v-else>{{
                                     $t('work:by_rule', { rule: h.rule })
                                 }}</bdi></template
                             >&ensp;<span class="text-muted-foreground">{{

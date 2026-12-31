@@ -59,6 +59,9 @@ type Person = {
     languages: string[];
     /** S-1855. */
     department_id: string | null;
+    /** In the company (S-2034). */
+    first_day: string | null;
+    last_day: string | null;
     /** Links of modules, such as the hourly rate (BL-071). */
     links: { label: string; href: string }[];
 };
@@ -189,6 +192,28 @@ function saveWords(): void {
         wordForm.put(UserController.describe.url(described.value.id), {
             preserveScroll: true,
             onSuccess: () => (describing.value = false),
+        });
+    }
+}
+
+// First and last day in the company (S-2034).
+const employed = ref<Person | null>(null);
+const employing = ref(false);
+const daysForm = useForm({ first_day: '', last_day: '' });
+
+function employ(who: Person): void {
+    employed.value = who;
+    daysForm.clearErrors();
+    daysForm.first_day = who.first_day ?? '';
+    daysForm.last_day = who.last_day ?? '';
+    employing.value = true;
+}
+
+function saveDays(): void {
+    if (employed.value) {
+        daysForm.put(UserController.employ.url(employed.value.id), {
+            preserveScroll: true,
+            onSuccess: () => (employing.value = false),
         });
     }
 }
@@ -511,7 +536,10 @@ function submit(): void {
                                 v-for="r in u.roles"
                                 :key="r"
                                 variant="secondary"
-                                >{{ roleName.get(r) ?? '' }}</Badge
+                                >{{
+                                    roleName.get(r) ??
+                                    (u.portal ? $t('core:roles.customer') : '')
+                                }}</Badge
                             >
                         </td>
                         <td class="px-4 py-2">
@@ -596,6 +624,14 @@ function submit(): void {
                                         @select="describe(u)"
                                         >{{
                                             $t('core:users.words')
+                                        }}</DropdownMenuItem
+                                    >
+                                    <DropdownMenuItem
+                                        v-if="!u.portal && !u.anonymous"
+                                        data-test="employ"
+                                        @select="employ(u)"
+                                        >{{
+                                            $t('core:users.days')
                                         }}</DropdownMenuItem
                                     >
                                     <DropdownMenuItem
@@ -771,6 +807,30 @@ function submit(): void {
             :remove="removeWord"
             :suggestions="words?.languages ?? []"
             :error="wordError('languages')"
+        />
+    </FormDialog>
+
+    <FormDialog
+        v-model:open="employing"
+        :title="$t('core:users.days_title', { name: employed?.name ?? '' })"
+        :description="$t('core:users.days_description')"
+        :save="$t('core:users.save')"
+        :processing="daysForm.processing"
+        @submit="saveDays"
+    >
+        <TextField
+            v-model="daysForm.first_day"
+            name="first_day"
+            type="date"
+            :label="$t('core:users.first_day')"
+            :errors="daysForm.errors"
+        />
+        <TextField
+            v-model="daysForm.last_day"
+            name="last_day"
+            type="date"
+            :label="$t('core:users.last_day')"
+            :errors="daysForm.errors"
         />
     </FormDialog>
 

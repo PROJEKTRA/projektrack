@@ -993,9 +993,9 @@ final class ServiceReportTimeSpy implements ApprovedTime
         return $this->inner->worked($projectId, $userId);
     }
 
-    public function approvedQuery(string $projectId): Builder
+    public function approvedQuery(string|array $projectIds, ?string $from = null, ?string $to = null): Builder
     {
-        return $this->inner->approvedQuery($projectId);
+        return $this->inner->approvedQuery($projectIds, $from, $to);
     }
 }
 
@@ -1257,6 +1257,12 @@ it('makes a report for a work package with its sub-packages, for one person or f
         ->and(srDocx($report))->toContain('Person: '.htmlspecialchars($second->name, ENT_XML1 | ENT_NOQUOTES));
     $this->actingAs($this->controller)->get('/service-reports')->assertInertia(fn (AssertableInertia $p) => $p
         ->where('reports.0.scope', $second->name)->where('reports.1.scope', null)->where('reports.2.scope', 'SOW-2026-04')->where('reports.5.scope', '1 Consulting'));
+});
+
+it('keeps the project and the contract of a report under their own identifiers when they are sent in capitals (reviews of 0.31)', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport(['project_id' => strtoupper($this->project->id), 'scope' => 'contract', 'scope_id' => strtoupper($this->contract->id), 'with_amounts' => false]);
+    expect([$report->project_id, $report->scope_id])->toBe([$this->project->id, $this->contract->id]);
 });
 
 it('refuses a work package, contract or person that is not of the project, also of another tenant (S-0953)', function () {

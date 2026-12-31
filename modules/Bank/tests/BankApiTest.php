@@ -7,13 +7,21 @@
 
 use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
+use App\Http\Middleware\GuardApiRequest;
+use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Modules\Bank\Domain\Accounts;
+use Modules\Bank\Domain\BankAccount;
 use Modules\Bank\Domain\BankMatch;
+use Modules\Bank\Domain\BankStatement;
 use Modules\Bank\Domain\BankTransaction;
 use Modules\Bank\Domain\Statements;
 
@@ -88,4 +96,80 @@ it('proposes, confirms, sets aside and takes back over the API, with the amount 
     baApi($this->admin, ['bank:write'])->postJson("/api/v1/bank/transactions/{$credit->id}/ignore")->assertOk()->assertJson(['done' => true]);
     expect($credit->fresh()->status)->toBe('ignored')->and(BankMatch::query()->count())->toBe(0);
     baApi($this->admin, ['bank:write', 'invoices:write'])->postJson('/api/v1/bank/matches/'.str_repeat('0', 26).'/undo')->assertNotFound();
+});
+
+it('adds an account by API, shows four characters of it and refuses the same IBAN again (S-1872)', function () {
+    $body = ['name' => 'Second', 'currency' => 'EUR', 'iban' => 'GB82 WEST 1234 5698 7654 32'];
+    baApi($this->admin, ['bank:read'])->postJson('/api/v1/bank/accounts', $body)->assertForbidden();
+    $answer = baApi($this->admin, ['bank:write'])->postJson('/api/v1/bank/accounts', $body)->assertCreated()->assertJsonPath('name', 'Second');
+    expect($answer->json('account_number'))->toEndWith('5432')->and($answer->getContent())->not->toContain('7654')->and(BankAccount::query()->count())->toBe(2);
+    baApi($this->admin, ['bank:write'])->postJson('/api/v1/bank/accounts', ['iban' => 'gb82west12345698765432'] + $body)->assertUnprocessable()->assertJsonValidationErrors('iban');
+    baApi($this->admin, ['bank:write'])->postJson('/api/v1/bank/accounts', ['name' => 'X', 'currency' => 'EUR'])->assertUnprocessable();
+    expect(BankAccount::query()->count())->toBe(2);
+    // The audit log says that, not the number.
+    expect(json_encode(AuditEntry::query()->where('action', 'bank.account_created')->orderByDesc('seq')->firstOrFail()->contextData()))->not->toContain('5432');
+
+    app(RoleManager::class)->grant(Role::query()->where('key', 'employee')->firstOrFail(), ['core.api_tokens.manage', 'bank.view']);
+    $reader = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($reader, Role::query()->where('key', 'employee')->firstOrFail());
+    app()->forgetScopedInstances();
+    baApi($reader, ['bank:write'])->postJson('/api/v1/bank/accounts', ['iban' => 'BA39 1290 0794 0102 8494'] + $body)->assertForbidden();
+});
+
+it('gives the original of a statement to a person, never to an app, and has no endpoint for payments (S-1872)', function () {
+    $file = baCsv();
+    $bytes = $file->getContent();
+    app(Statements::class)->import($this->account, $file, $this->admin, ['date' => 0, 'amount' => 1, 'debit' => null, 'credit' => null, 'reference' => 2, 'counterparty' => 3, 'date_format' => 'd.m.Y', 'decimal' => ',', 'header' => true]);
+    $listed = baApi($this->admin, ['bank:read'])->getJson("/api/v1/bank/accounts/{$this->account->id}/statements")->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.file', true)->assertJsonPath('data.0.from', '2026-11-03')->json('data.0.id');
+    expect(baApi($this->admin, ['bank:read'])->get("/api/v1/bank/statements/{$listed}/file")->assertOk()->streamedContent())->toBe($bytes)
+        ->and(AuditEntry::query()->where('action', 'bank.statement_downloaded')->sole()->contextData())->toHaveKey('api_token')
+        ->and(GuardApiRequest::needsPerson(Route::getRoutes()->getByName('api.v1.bank.statements.file')))->toBeTrue()
+        ->and(collect(Route::getRoutes()->getRoutes())->contains(fn ($r): bool => str_starts_with($r->uri(), 'api/') && str_contains($r->uri(), 'transfer')))->toBeFalse();
+});
+
+it('refuses a domestic number the company has already, also with other spaces (finance review of 0.31, L8)', function () {
+    $api = fn (array $more) => baApi($this->admin, ['bank:write'])->postJson('/api/v1/bank/accounts', ['name' => 'Giro', 'currency' => 'BAM', ...$more]);
+    $api(['domestic_number' => '1290079401028494'])->assertCreated();
+    $api(['domestic_number' => '129 007 9401028494'])->assertUnprocessable()->assertJsonValidationErrors('domestic_number');
+    $api(['domestic_number' => '1290079401028494', 'currency' => 'EUR'])->assertCreated();
+});
+
+it('takes a domestic number and the IBAN that holds it for one account, whichever came first (finance review of 0.31, F4)', function () {
+    $api = fn (array $more) => baApi($this->admin, ['bank:write'])->postJson('/api/v1/bank/accounts', ['name' => 'Giro', 'currency' => 'BAM', ...$more]);
+    $api(['iban' => 'BA39 1290 0794 0102 8494'])->assertCreated();
+    $api(['domestic_number' => '129-007-94010284-94'])->assertUnprocessable()->assertJsonValidationErrors(['domestic_number' => __('bank:problem.iban_taken', [], 'en')]);
+    $api(['domestic_number' => '1610000000000011'])->assertCreated();
+    $api(['iban' => 'BA391610000000000011'])->assertUnprocessable()->assertJsonValidationErrors('iban');
+    // Another currency is another account, and only a number of this country stands in the IBAN like that.
+    $api(['domestic_number' => '1290079401028494', 'currency' => 'EUR'])->assertCreated();
+    $api(['domestic_number' => '370400440532013000', 'currency' => 'EUR'])->assertCreated();
+});
+
+it('compares the domestic number also with an account that holds an IBAN beside it (finance review of 0.31, F4)', function () {
+    $api = fn (array $more) => baApi($this->admin, ['bank:write'])->postJson('/api/v1/bank/accounts', ['name' => 'Giro', 'currency' => 'EUR', ...$more]);
+    $api(['iban' => 'DE02120300000000202051', 'domestic_number' => '202 051'])->assertCreated();
+    $api(['domestic_number' => '202051'])->assertUnprocessable()->assertJsonValidationErrors('domestic_number');
+    $api(['domestic_number' => '303051'])->assertCreated();
+    $api(['iban' => 'DE02500105170137075030', 'domestic_number' => '303 051'])->assertUnprocessable()->assertJsonValidationErrors('iban');
+    // Two banks may give the same short number: with an IBAN each, the IBAN decides.
+    $api(['iban' => 'DE02100500000024290661', 'domestic_number' => '202051'])->assertCreated();
+});
+
+it('asks for the number once more when an account is entered at the same moment (finance review of 0.31, F4)', function () {
+    $second = false;
+    Event::listen(TransactionBeginning::class, function () use (&$second): void {
+        if (! $second) {
+            $second = true;
+            BankAccount::query()->create(['name' => 'First', 'currency' => 'BAM', 'domestic_number' => '1290079401028494']);
+        }
+    });
+    expect(fn () => app(Accounts::class)->create(['name' => 'Second', 'currency' => 'BAM', 'domestic_number' => '1290079401028494'], $this->admin))->toThrow(ValidationException::class)
+        ->and($second)->toBeTrue();
+});
+
+it('names the statement with the latest day first, whenever it was imported (finance review of 0.31, L7)', function () {
+    $made = fn (string $from, string $to): BankStatement => BankStatement::query()->create(['account_id' => $this->account->id, 'format' => 'csv', 'from_on' => $from, 'to_on' => $to, 'statement_id' => $from, 'file_sha256' => hash('sha256', $from), 'imported_by' => $this->admin->id]);
+    $made('2026-12-01', '2026-12-31');
+    $made('2026-11-01', '2026-11-30');
+    baApi($this->admin, ['bank:read'])->getJson("/api/v1/bank/accounts/{$this->account->id}/statements")->assertOk()->assertJsonPath('data.0.to', '2026-12-31')->assertJsonPath('data.1.to', '2026-11-30');
 });

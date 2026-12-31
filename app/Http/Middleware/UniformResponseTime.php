@@ -7,6 +7,7 @@
 
 namespace App\Http\Middleware;
 
+use App\SharedLinks\SharedLinks;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -43,7 +44,7 @@ final class UniformResponseTime
         }
         // Few tries per address, so the page is no cheap probe and no source of hash work (SEC-37).
         if ($request->routeIs('password.reset', 'password.update')) {
-            $key = 'password-reset:'.$request->ip();
+            $key = 'password-reset:'.SharedLinks::limitKey($request->ip());
             if (RateLimiter::tooManyAttempts($key, self::RESET_TRIES)) {
                 abort(429);
             }

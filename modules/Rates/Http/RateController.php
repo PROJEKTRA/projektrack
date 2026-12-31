@@ -81,7 +81,7 @@ class RateController extends Controller
             'choices' => [
                 'tenant' => [],
                 'job_role' => JobRole::query()->whereNull('retired_at')->orderBy('name')->get()->map(fn (JobRole $r): array => ['value' => $r->id, 'text' => $r->name])->all(),
-                'user' => User::query()->orderBy('name')->get()->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all(),
+                'user' => User::query()->whereNotIn('user_type', ['portal', 'service'])->orderBy('name')->get()->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all(),
                 'company' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], $companies->choices()),
                 'project' => array_map(fn (array $p): array => ['value' => $p['id'], 'text' => $p['name']], $projects->active()),
                 'contract' => self::contracts($projects),
@@ -313,24 +313,34 @@ class RateController extends Controller
     /** From a day on somebody works as; the role before ends the day before. */
     public function assign(Request $request, AuditLog $audit): RedirectResponse
     {
+        self::assignRole($request, $audit, $this->currentUser($request));
+
+        return back();
+    }
+
+    /** Shared by the page and the API. */
+    public static function assignRole(Request $request, AuditLog $audit, User $actor): UserJobRole
+    {
         $request->validate(['user_id' => ['required', 'ulid'], 'job_role_id' => ['required', 'ulid'], 'valid_from' => ['required', 'date_format:Y-m-d', 'after_or_equal:1900-01-01', 'before:2100-01-01']]);
-        $user = User::query()->findOrFail($request->string('user_id')->lower()->toString());
+        $user = User::query()->whereNotIn('user_type', ['portal', 'service'])->findOrFail($request->string('user_id')->lower()->toString());
         $role = JobRole::query()->findOrFail($request->string('job_role_id')->lower()->toString());
         self::mustBeActive($role);
         $from = $request->string('valid_from')->toString();
-        DB::transaction(function () use ($user, $role, $from, $audit, $request): void {
+
+        return DB::transaction(function () use ($user, $role, $from, $audit, $actor): UserJobRole {
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             // Read again under a lock: a retire at the same moment must not slip a new assignment through.
             self::mustBeActive(JobRole::query()->whereKey($role->id)->lockForUpdate()->firstOrFail());
             if (UserJobRole::query()->where('user_id', $user->id)->whereDate('valid_from', '>=', $from)->exists()) {
                 throw ValidationException::withMessages(['valid_from' => __('rates:errors.later_role')]);
             }
-            UserJobRole::query()->where('user_id', $user->id)->whereNull('valid_to')->update(['valid_to' => CarbonImmutable::parse($from, 'UTC')->subDay()->toDateString()]);
+            // Also one that would end later: otherwise it counts again when the new one ends.
+            UserJobRole::query()->where('user_id', $user->id)->where(fn ($q) => $q->whereNull('valid_to')->orWhere('valid_to', '>=', $from))->update(['valid_to' => CarbonImmutable::parse($from, 'UTC')->subDay()->toDateString()]);
             $row = UserJobRole::query()->create(['user_id' => $user->id, 'job_role_id' => $role->id, 'valid_from' => $from]);
-            $audit->record('rates.job_role.assigned', $row, ['user' => $user->id, 'role' => $role->id, 'from' => $from], $this->currentUser($request));
-        });
+            $audit->record('rates.job_role.assigned', $row, ['user' => $user->id, 'role' => $role->id, 'from' => $from], $actor);
 
-        return back();
+            return $row;
+        });
     }
 
     /** A job of a person in one project; its rates are those of the job role (BL-113). */
@@ -354,7 +364,7 @@ class RateController extends Controller
         $request->validate(['project_id' => ['required', 'ulid'], 'user_id' => ['required', 'ulid'], 'job_role_id' => ['required', 'ulid']]);
         $project = $request->string('project_id')->lower()->toString();
         abort_unless(isset($projects->projects([$project])[$project]), 404);
-        $user = User::query()->findOrFail($request->string('user_id')->lower()->toString());
+        $user = User::query()->whereNotIn('user_type', ['portal', 'service'])->findOrFail($request->string('user_id')->lower()->toString());
         $role = JobRole::query()->findOrFail($request->string('job_role_id')->lower()->toString());
         self::mustBeActive($role);
 
@@ -418,13 +428,21 @@ class RateController extends Controller
     /** Give a value to approved time of the period that has none, by the rates of its days. */
     public function valueMissing(Request $request, ProjectDirectory $projects, ApprovedTime $time, TimeValues $values): RedirectResponse
     {
-        $request->validate(['from' => ['required', 'date_format:Y-m-d'], 'to' => ['required', 'date_format:Y-m-d']]);
-        $period = ['from' => $request->string('from')->toString(), 'to' => $request->string('to')->toString()];
+        self::value($request, $projects, $time, $values, $this->currentUser($request));
+
+        return to_route('rates.margin', ['from' => $request->string('from')->toString(), 'to' => $request->string('to')->toString()]);
+    }
+
+    /** Shared by the web route and the API: how many entries got a value. */
+    public static function value(Request $request, ProjectDirectory $projects, ApprovedTime $time, TimeValues $values, User $user): int
+    {
+        $request->validate(['from' => ['required', 'date_format:Y-m-d'], 'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from']]);
+        $valued = 0;
         foreach ($projects->all() as $project) {
-            $values->valueMissing($time->between($project['id'], $period['from'], $period['to']), $this->currentUser($request));
+            $valued += $values->valueMissing($time->between($project['id'], $request->string('from')->toString(), $request->string('to')->toString()), $user);
         }
 
-        return to_route('rates.margin', $period);
+        return $valued;
     }
 
     public function margin(Request $request, Margins $margins, TenantContext $tenant): Response

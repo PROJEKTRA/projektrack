@@ -27,7 +27,7 @@ class ModuleApiController extends Controller
 {
     private const array MODULE = [
         'type' => 'object',
-        'required' => ['key', 'name', 'description', 'enabled', 'licensed', 'plan', 'needed_by'],
+        'required' => ['key', 'name', 'description', 'enabled', 'licensed', 'plan', 'needed_by', 'leaving'],
         'properties' => [
             'key' => ['type' => 'string'],
             'name' => ['type' => 'string', 'description' => 'String id of the name'],
@@ -36,6 +36,7 @@ class ModuleApiController extends Controller
             'licensed' => ['type' => 'boolean'],
             'plan' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Modules switched on with it, the module last; empty while enabled'],
             'needed_by' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Enabled modules that still need it'],
+            'leaving' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'What it concerns when it is switched off, for example open requests of customers'],
         ],
     ];
 

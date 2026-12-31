@@ -23,6 +23,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Crm\Contracts\ClientLooks;
+use Modules\Crm\Contracts\ClientPanel;
 use Modules\Crm\Contracts\ClientRates;
 use Modules\Crm\Contracts\ClientRoundings;
 use Modules\Crm\Contracts\ClientTax;
@@ -59,7 +60,11 @@ class CompanyController extends Controller
         // Whoever keeps the tax data sees which clients no longer go with the country of the company (S-1791).
         $misfits = $user->can('crm.tax_profile.manage') ? TaxStatus::misfits(Company::query()->where('status', 'active'), $tenant->current()->country_code)->count() : 0;
         $check = $misfits > 0 && $request->query('tax') === 'check';
+        // Whose person in charge has left (S-2002).
+        $left = $user->can('crm.manage') ? Company::left(Company::query()->where('status', 'active'))->count() : 0;
+        $orphans = $left > 0 && $request->query('owner') === 'left';
         $query = CompanySearch::query($search, $status);
+        $orphans && Company::left($query);
         $companies = ($check ? TaxStatus::misfits($query, $tenant->current()->country_code) : $query)->paginate(50)->withQueryString();
         $cities = Address::query()->where('owner_type', 'company')->whereIn('owner_id', $companies->pluck('id'))->get()->keyBy('owner_id');
 
@@ -73,6 +78,8 @@ class CompanyController extends Controller
             'status' => $status,
             'misfits' => $misfits,
             'check' => $check,
+            'left' => $left,
+            'orphans' => $orphans,
             'form' => $this->form($user, $locales, $tenant),
         ]);
     }
@@ -87,6 +94,7 @@ class CompanyController extends Controller
             'rates' => app(ClientRates::class)->of($model->id, $this->currentUser($request)),
             'rounding' => app(ClientRoundings::class)->of($model->id, $this->currentUser($request)),
             'look' => app(ClientLooks::class)->of($model->id, $this->currentUser($request)),
+            'panel' => app(ClientPanel::class)->of($model->id, $this->currentUser($request)),
             'logoUrl' => CompanyLogoController::url($model),
             // The day the data of an unused prospect goes.
             'prospectEndsOn' => $prospects->erasedOn($model)?->toDateString(),
@@ -111,7 +119,7 @@ class CompanyController extends Controller
     {
         $user = $this->currentUser($request);
         $model = Company::query()->findOrFail($company);
-        $companies->update($model, $input->validate($request->all(), $user, false, $model->currency, $model->document_locale), $user);
+        $companies->update($model, $input->validate($request->all(), $user, false, $model->currency, $model->document_locale, $model->account_owner_id), $user);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('crm:saved')]);
 
         return to_route('crm.companies.show', $company);
@@ -158,6 +166,7 @@ class CompanyController extends Controller
             'taxStatuses' => CompanyTaxProfile::STATUSES,
             'einvoiceFormats' => Company::EINVOICE_FORMATS,
             'channels' => Company::CHANNELS,
+            'people' => $user->can('crm.manage') ? CompanyInput::owners()->get(['id', 'name'])->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name])->all() : [],
             'locales' => array_map(fn (string $locale): array => ['code' => $locale, 'name' => locale_get_display_name($locale, $locale) ?: $locale], $locales->reviewed()),
             'defaults' => ['country' => $home->country_code, 'currency' => $home->base_currency, 'locale' => app(TenantLanguages::class)->official(), 'payment_days' => app(Settings::class)->get('crm.payment_days')],
             'can' => [

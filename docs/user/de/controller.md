@@ -16,7 +16,7 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 
 Die Telefonnummer eines Kontakts geben Sie ein, wie Sie möchten: Sie bleibt so gespeichert. Für Bosnien und Herzegowina, Deutschland, Österreich und die USA zeigt die Seite sie in der Form des Landes, für Leser aus anderen Ländern mit der Landesvorwahl, und ein Tippen darauf ruft an. Eine Nummer ohne Orts- oder Landesvorwahl, oder eine, die das Programm nicht zuordnen kann, erscheint wie eingegeben. Hinter der Nummer kann eine Bemerkung stehen. Von zwei Nummern mit einem Schrägstrich dazwischen wird die erste angerufen: Legen Sie besser einen zweiten Kontakt an oder schreiben Sie die zweite Nummer als Bemerkung in Klammern.
 
-Rundung und Mindestbuchung werden beim Freigeben berechnet, für alles, was eine Person an einem Tag für dieselbe Arbeit bucht. Es gilt die nächste Regel: Vertrag, sonst Kunde, sonst Firma, für beides getrennt. Beispiel: Die Firma rundet auf 15 Minuten auf, ein Kunde auf 30 und ein Vertrag auf 6. Von 35 Minuten werden 45 berechnet, bei diesem Kunden 60 und auf diesem Vertrag 36.
+Rundung und Mindestbuchung werden beim Freigeben berechnet, für alles, was eine Person an einem Tag für dieselbe Arbeit bucht. Es gilt die nächste Regel: Vertrag, sonst Kunde, sonst Firma, für beides getrennt. Beispiel: Die Firma rundet auf 15 Minuten auf, ein Kunde auf 30 und ein Vertrag auf 6. Von 35 Minuten werden 45 berechnet, bei diesem Kunden 60 und auf diesem Vertrag 36. Das gilt auch für Zeit auf Anfragen des Service-Desks: Drei Anfragen von je 10 Minuten bei Rundung auf 15 sind an einem Tag 30 berechnete Minuten, an drei Tagen 45. Der Leistungsnachweis nennt die Anfragen eines Tages in einer Zeile, ohne die Minuten jeder einzelnen.
 
 Die Regel der Firma setzt die Administration in den Einstellungen unter **Projekte**. Die Regel eines Kunden steht auf seiner Seite unter **Rundung der berechneten Zeit**, mit dem Recht auf Verträge der ganzen Firma. Ein neuer Vertrag sagt **Wie der Kunde** und zeigt den Wert, der gilt; Sie können einen anderen wählen. Das gilt auch für einen Vertrag aus einem Angebot. Zahlt der Kunde gerundete Zeit, schreiben Sie es in das Angebot: Von selbst sagt es das nicht. Verträge von früher behalten ihre Regel. Freigegebene Zeit ändert sich nie, auch wenn für denselben Tag später mehr freigegeben wird.
 
@@ -24,7 +24,7 @@ Ein Vertrag kann auch ein **Budget (Betrag)** haben, ohne Steuer und in der Wäh
 
 **Warnungen (Prozent)** sagen, ab welchem Anteil eines Budgets die Projektleitung und die Vertragsverwaltung benachrichtigt werden, für Stunden und Betrag getrennt: bis zu fünf Zahlen, zum Beispiel 50, 80. Ohne Zahl wird niemand benachrichtigt. Ein Budget stoppt nie Arbeit.
 
-**Stunden je Rolle** unter einem Vertrag planen, wie viele Stunden eine Rolle hat: jeden Monat, jedes Quartal oder für den ganzen Vertrag. Die Projektseite zeigt dann verbrauchte und übrige Stunden dieses Monats, dieses Quartals oder des Vertrags. Es zählt die freigegebene Arbeitszeit vor der Rundung; Zeit ohne Rolle zählt für die erste Rolle, die die Person im Projekt bekommen hat, und eine Person ohne Rolle zählt für keine. Übrige Stunden werden nicht übertragen, und ein Vertrag, der mitten im Monat beginnt, hat die vollen Stunden dieses Monats. Die Warnungen des Vertrags gelten auch für diese Stunden, einmal je Zeitraum. Das ist Planung in Ihrer Firma: Es steht auf keinem Dokument und hält niemanden davon ab, Zeit zu buchen. Eine Rolle mit Stunden in einem Vertrag kann nicht gelöscht werden.
+**Geplante Stunden** unter einem Vertrag sagen, wie viele Stunden er hat: **Ganzer Vertrag** jeden Monat oder jedes Quartal, zum Beispiel zehn Stunden Support im Monat, oder eine Rolle jeden Monat, jedes Quartal oder für die ganze Laufzeit (beim ganzen Vertrag ist das sein Stundenbudget). Für den ganzen Vertrag zeigt die Seite auch, was gebucht und noch nicht freigegeben ist; dasselbe steht auf jeder Anfrage des Service-Desks, deren Aufgabe auf diesem Vertrag liegt. Freigegebene Zeit zählt für den Monat ihres Tages, auch wenn sie später korrigiert wird; ein neuer Monat beginnt um Mitternacht in der Zeitzone der Firma. Auf einer Anfrage liest diese Stunden, wer Budgets sehen darf und wer das Projekt leitet; alle anderen lesen nur, wen sie fragen sollen, wenn sie aufgebraucht sind. Ein Vertrag, der beendet oder geschlossen ist oder noch nicht begonnen hat, bietet keine Stunden: Anfrage und Projektseite sagen es, und die Projektseite zeigt weiter, was verbraucht wurde. Eine Regel kann beginnen, wenn sie zur Neige gehen, zum Beispiel um eine Freigabe zu holen. Die Projektseite zeigt dann verbrauchte und übrige Stunden dieses Monats, dieses Quartals oder des Vertrags. Es zählt die freigegebene Arbeitszeit vor der Rundung; Zeit ohne Rolle zählt für die erste Rolle, die die Person im Projekt bekommen hat, und eine Person ohne Rolle zählt für keine. Übrige Stunden werden nicht übertragen, und ein Vertrag, der mitten im Monat beginnt, hat die vollen Stunden dieses Monats. Die Warnungen des Vertrags gelten auch für diese Stunden, einmal je Zeitraum. Das ist Planung in Ihrer Firma: Es steht auf keinem Dokument und hält niemanden davon ab, Zeit zu buchen. Eine Rolle mit Stunden in einem Vertrag kann nicht gelöscht werden.
 
 Während Sie die Steuerdaten erfassen, sagt ein Satz unter **Steuer**, wie eine Rechnung an diesen Kunden heute besteuert würde und warum. Fehlt etwas, etwa die USt-IdNr., steht es dort; speichern können Sie trotzdem. Passt ein anderer Steuerstatus besser zum Land, trägt **Übernehmen** ihn ein. Das ist eine Vorschau: Die Rechnung entscheidet an ihrem Tag neu. Sie sehen sie mit dem Recht, Steuerdaten zu ändern, wenn Angebote oder Rechnungen eingeschaltet sind. Eine Leistung ohne Steuer aus Bosnien und Herzegowina an ein Unternehmen in der EU braucht die USt-IdNr. des Kunden.
 
@@ -46,7 +46,7 @@ Ein Fragezeichen neben einem Feld sagt, wozu das Feld da ist, mit einem Beispiel
 
 **Weg der Rechnungen** sagt, wie dieser Kunde Rechnungen möchte: **Per E-Mail**, **Im Portal des Kunden** oder **Auf Papier**. Ohne Wahl ist es E-Mail.
 
-**Verlauf** auf der Seite eines Kunden zeigt in einer Liste, was mit ihm geschah: gesendete und angenommene oder abgelehnte Angebote, Beginn und Abschluss von Projekten, freigegebene Leistungsnachweise, ausgestellte, gesendete, bezahlte und stornierte Rechnungen und Mahnungen, das Neueste zuerst. Wählen Sie eine Art oder ein Jahr; die Adresse der Seite behält die Auswahl. Sie sehen nur, was Ihre Rechte erlauben. Bei Projekten, die vor dieser Version abgeschlossen wurden, steht das geplante Ende als Tag, wenn es vorbei ist.
+**Verlauf** auf der Seite eines Kunden zeigt in einer Liste, was mit ihm geschah: gesendete und angenommene oder abgelehnte Angebote, Beginn und Abschluss von Projekten, freigegebene Leistungsnachweise, ausgestellte, gesendete, bezahlte und stornierte Rechnungen, Mahnungen sowie eröffnete, geschlossene und wieder eröffnete Anfragen, das Neueste zuerst. Wählen Sie eine Art oder ein Jahr; die Adresse der Seite behält die Auswahl. Sie sehen nur, was Ihre Rechte erlauben. Eine Anfrage steht dort mit Nummer und Titel, nie mit Nachrichten oder Notizen; eine, die nur die anfragende Person sehen darf, hat nur ihre Nummer. Lesen Sie die Anfragen, bevor Sie wegen einer Rechnung anrufen. Sie gehören zur Edition Business. Bei Projekten, die vor dieser Version abgeschlossen wurden, steht das geplante Ende als Tag, wenn es vorbei ist.
 
 <!-- help: Rates::Rates Rates::Surcharges Rates::WorkRoles -->
 ## Stundensätze
@@ -158,7 +158,7 @@ Die Karte **Ergebnis des Zeitraums** auf dem **Dashboard** zeigt Einnahmen, Ausg
 
 1. Öffnen Sie **Rechnungen**, klicken Sie auf **Neue Rechnung** und wählen Sie **Aus Zeiten**.
 2. Wählen Sie **Projekt**, **Leistung von** und **Leistung bis**, dann **Entwurf erstellen**.
-3. Prüfen Sie die Positionen. Mit **Bearbeiten** fügen Sie eigene hinzu.
+3. Prüfen Sie die Positionen. Mit **Bearbeiten** fügen Sie eigene hinzu. Stunden zu einem Vertrag mit vereinbartem Preis (Festpreis, Pauschale, Wartung, Stundenpaket) bleiben weg, und der Entwurf nennt ihre Zahl: Das Vereinbarte wird mit dem Vertrag abgerechnet. Ein Leistungsnachweis ist, was der Kunde freigegeben hat, daraus bleibt nichts weg: Enthält er solche Stunden, wird der Entwurf abgelehnt und nennt den Vertrag. Erstellen Sie einen Leistungsnachweis nur für den Vertrag oder das Arbeitspaket nach Stunden.
 4. Erledigen Sie alles unter **Bevor die Rechnung ausgestellt werden kann:**.
 5. Wählen Sie **Rechnung ausstellen**. Bestätigen Sie mit einem Code aus Ihrer Authenticator-App; Sie kommen zum Entwurf zurück.
 6. Wählen Sie erneut **Rechnung ausstellen** und bestätigen Sie. Die Rechnung erhält ihre Nummer und ändert sich nie mehr.
@@ -238,7 +238,7 @@ Gebühr und Zinsen verlangt nur das Schreiben, die Rechnung ändert sich nicht: 
 
 1. Öffnen Sie die ausgestellte Rechnung und wählen Sie **Rechnung stornieren**. Bestätigen Sie mit einem Code aus Ihrer Authenticator-App.
 2. Ein Storno mit eigener Nummer wird ausgestellt. Die Zeit ist wieder abrechenbar.
-3. Zahlung erfasst? Gleichen Sie sie zuerst mit einer negativen Zahlung aus. **Zahlung erfassen** erscheint nur, solange ein Betrag offen ist.
+3. Zahlung erfasst? Gleichen Sie sie zuerst mit einer negativen Zahlung aus: **Zahlung erfassen** steht auch an einer bezahlten Rechnung.
 
 <!-- help: Invoices::Invoice -->
 ## Korrigieren, kopieren und Währung
@@ -254,7 +254,8 @@ Gebühr und Zinsen verlangt nur das Schreiben, die Rechnung ändert sich nicht: 
 2. Eine Rolle endet an einem Tag: Zeit danach nimmt die Sätze ohne die Rolle.
 3. Mit dem Recht für Buchungssätze erhält eine Zeitbuchung vor der Freigabe einen eigenen Satz. Nach der Freigabe ist ihr Wert eingefroren. Der Satz gilt für die Minuten, die Sie gesehen haben. Kommen später Minuten zur Buchung hinzu, endet er, und der übliche Satz gilt wieder; weniger Minuten oder ein anderer Text ändern ihn nicht. Prüfen Sie die Buchung vor der Freigabe und setzen Sie den Satz neu, wenn er für alle Minuten gelten soll. Wer den Satz gesetzt hat, bekommt eine Nachricht, und das Prüfprotokoll behält den alten. Bei genehmigter Zeit ist es anders: Wird sie später korrigiert, behalten alle ihre Minuten den Satz, mit dem sie genehmigt wurde, auch einen von Hand gesetzten.
 4. **Deckungsbeitrag** zeigt Wert, Kosten und Marge jeder Buchung unter **Je Buchung**.
-5. Die Seite eines Projekts zeigt die **Marge** jedes Vertrags und Arbeitspakets, als Betrag und in Prozent, für alle, die Stundensätze und Kosten sehen dürfen: Verkaufswert abzüglich Kosten und Rechnungen von Lieferanten. Bei Festpreis, Pauschale, Wartung und Stundenpaket zählt stattdessen, was bisher berechnet wurde. Eine frei geschriebene Rechnung ohne Projekt zählt, wenn auf ihr die Vertragsnummer steht. Solange Zeit ohne Wert oder ohne Kosten vorliegt, erscheint keine Marge.
+5. Die Seite eines Projekts zeigt die **Marge** jedes Vertrags und Arbeitspakets, als Betrag und in Prozent, für alle, die Stundensätze und Kosten sehen dürfen: Verkaufswert abzüglich Kosten und Rechnungen von Lieferanten. Bei Festpreis, Pauschale, Wartung und Stundenpaket zählt stattdessen, was bisher berechnet wurde. Eine frei geschriebene Rechnung ohne Projekt zählt, wenn auf ihr die Vertragsnummer steht. Solange Zeit ohne Wert oder ohne Kosten vorliegt, ist die Marge "nicht bekannt", und die Seite sagt, wie viele Einträge fehlen. **Plan und Ist** oben auf der Seite zählt alles für das Projekt zusammen.
+6. Auslagen, die der Kunde nicht zahlt, stehen neben den Kosten des Projekts, nicht darin. Sollen sie zählen, tragen Sie unter **Verwaltung** > **Einstellungen** > **Projekte** den ersten Tag ein, zum Beispiel 2027-01-01: Frühere bleiben daneben, Margen von vor diesem Tag ändern sich also nicht.
 
 <!-- help: Rates::Rates -->
 ## Mehrere Rollen einer Person in einem Projekt
@@ -266,6 +267,35 @@ Gebühr und Zinsen verlangt nur das Schreiben, die Rechnung ändert sich nicht: 
 5. **Entfernen** nimmt eine Rolle weg. Gebuchte Zeit behält sie, aber neue Zeit lässt sich darin nicht mehr buchen.
 
 Rundung und Mindestabrechnung zählen einmal je Person, Arbeitspaket, Rolle, Tag und Vertrag, weil jede Rolle eine Zeile mit eigenem Preis ist.
+
+## Vier-Augen-Prüfung: eine zweite Person gibt frei
+
+Hat Ihre Firma einen Betrag festgelegt, geht ein Angebot oder eine Rechnung ab diesem Betrag erst hinaus, wenn eine zweite Person sie freigegeben hat. Darunter ändert sich nichts.
+
+1. Wählen Sie am Entwurf unter **Vier-Augen-Prüfung** **Um Freigabe bitten**. Alle, die freigeben dürfen, bekommen einen Hinweis und sehen es auf ihrer Startseite.
+2. Die andere Person öffnet den Entwurf und wählt **Freigeben**, oder **Ablehnen** mit einem Grund. Niemand gibt frei, was er geschrieben, geändert oder wofür er um Freigabe gebeten hat; bei einem Angebot gilt das für alle seine Versionen. Haben alle mit diesem Recht am Entwurf gearbeitet, gibt ein Administrator einer weiteren Person das Recht.
+3. Nach der Freigabe senden Sie das Angebot oder stellen die Rechnung aus wie immer. Erst dann bekommt die Rechnung ihre Nummer.
+
+Eine Freigabe gilt genau für das, was gezeigt wurde. Ändert sich ein Preis, ein Text, der Steuerfall oder die Fälligkeit, bitten Sie noch einmal. Nur die Nummer des Fiskalbelegs darf danach ergänzt werden. Jede Freigabe gilt einmal. Sie läuft nicht ab und lässt sich nicht zurücknehmen: Überlegen Sie es sich anders, sagen Sie es der Person, die sendet, oder ändern Sie den Entwurf. Nach einer Ablehnung kann für denselben Entwurf erneut gefragt werden, auch jemand anderes; der Verlauf zeigt beide Antworten.
+
+Die Freigabe sagt, dass eine zweite Person das Dokument angesehen hat. Sie ist keine rechtliche oder steuerliche Prüfung.
+
+Bei einem Angebot zählt alles, was der Kunde wählen könnte, ohne Steuer. Bei einer Rechnung zählt der Betrag mit Steuer vor dem Abzug von Anzahlungen. In einer Währung ohne Kurs aus den letzten 31 Tagen ist die Freigabe immer nötig. Vor dem Vergleich wird der Betrag gerundet wie auf dem Dokument.
+
+**Rabatte sieht der Betrag nicht.** Es zählt der Betrag nach allen Rabatten. Eine Rechnung über 10.000,00 mit 100 % Rabatt ergibt 0,00 und braucht keine Freigabe, ebenso eine mit einer Position von 10.000,00 und einer von -9.500,00. Will Ihre Firma bei großen Rabatten eine Vier-Augen-Prüfung, vereinbaren Sie das: Die Software fragt nicht danach.
+
+Die Beträge in einer Regel und in der Vier-Augen-Prüfung sind nicht immer dieselben:
+
+| Dokument | In der Bedingung einer Regel | In der Vier-Augen-Prüfung |
+|---|---|---|
+| Schlussrechnung über 2.340,00, Anzahlung von 1.170,00 abgezogen | 1.170,00 | 2.340,00 |
+| Gesendetes Angebot über 3.000,00 mit einer Option von 2.000,00 | 3.000,00 | 5.000,00 |
+
+Ein Angebot wird ohne Steuer gemessen, eine Rechnung mit Steuer. Gilt für beide der Betrag 1.000,00, braucht ein Angebot über 900,00 keine Freigabe, seine Rechnung über 1.053,00 aber schon.
+
+Ab dem Betrag brauchen sie auch Stornos, Korrekturen und Rechnungskorrekturen: Das Fenster sagt es und bietet **Um Freigabe bitten** an. Nach der Freigabe wiederholen Sie es mit demselben Grund und denselben Beträgen. Die Rechnungskorrekturen einer Rechnung zählen zusammen: Ab der, die mit den früheren den Betrag erreicht, braucht jede eine Freigabe.
+
+Eine wiederkehrende Rechnung wartet als Entwurf, und wer freigeben darf, wird sofort gefragt. Was vor dem Einschalten ausgestellt wurde, bleibt, wie es ist.
 
 <!-- help: Invoices::Invoice -->
 ## Vor dem Ausstellen, Nummern und Rechnungskorrekturen
@@ -358,3 +388,109 @@ Auf der Seite des Katalogs liefert **CSV exportieren** alle Einträge als Datei 
 Lagerbestand: Haken Sie im Dialog eines Eintrags **Bestand dieses Eintrags führen** an. Der Bestand steht in der Liste; wählen Sie die Zahl, um die Bewegungen zu sehen und **Wareneingang** oder **Korrektur** zu buchen (eine Korrektur darf negativ sein und braucht einen Grund). Eine Bewegung wird nie geändert oder gelöscht: Einen Fehler nehmen Sie mit einer Korrektur zurück.
 
 Ein Lieferschein senkt den Bestand seiner Positionen, die aus einem solchen Eintrag übernommen wurden, und das Zurücknehmen des Lieferscheins bucht die Ware zurück. Ein Lieferschein oder eine Korrektur, die den Bestand unter null bringen würde, wird abgelehnt, außer beim Eintrag ist **Der Bestand darf unter null gehen** angehakt (standardmäßig aus). Die Menge einer Position wird so gebucht, wie sie dasteht; behalten Sie dort deshalb die Einheit des Eintrags. Ein Eintrag mit Bewegungen kann nicht entfernt werden; schalten Sie seinen Bestand aus, wenn Sie ihn nicht mehr zählen.
+
+<!-- help: Timesheets::TeamUtilization -->
+## Die Auslastung der Teams ansehen
+
+Öffnen Sie **Stundenzettel** > **Auslastung** > **Auslastung der Teams**. Jede Zeile ist eine Abteilung oder die ganze Firma, jede Spalte einer der letzten zwölf abgeschlossenen Monate. Der Anteil ist die Summe der Stunden für Kunden geteilt durch die Summe der verfügbaren Stunden, in ganzen Prozent, nicht der Durchschnitt der Personen. Personen zählen in der Abteilung, in der sie am letzten Tag des Monats waren. Noch nicht freigegebene Stunden sind getrennt gezeichnet, wo genug Personen welche haben.
+
+Am Anfang sieht jeder nur die eigene Auslastung; die Firma muss dies also erst unter **Wer Zahlen von Personen sieht** einschalten. Sie brauchen außerdem das Recht **Auslastung anderer sehen**, das am Anfang keine Rolle hat. Wer eine Abteilung leitet, sieht diese auch ohne es. Wo außer Ihnen weniger als 3 Personen Stunden für Kunden haben, steht **zu wenige Personen**, ebenso bei einer anderen Abteilung, wenn sich die verborgene daraus berechnen ließe. Wer die Einstellungen verwaltet, trägt hier ein **Ziel in Prozent** für die Firma oder eine Abteilung ein und legt unter **Wer Zahlen von Personen sieht** fest, ob einzelne Personen gezeigt werden.
+
+<!-- help: Controlling::Dashboard Controlling::Arrange -->
+## Eigene Übersicht zusammenstellen
+
+Die **Startseite** ist für alle gleich und zeigt, was heute auf Sie wartet. Eine **Übersicht** ist eine eigene Seite daneben mit den Zahlen, die Sie am häufigsten ansehen: was ein Projekt eingebracht hat, wie viele Stunden erfasst wurden, wie ausgelastet das Team war. Sie zeigt nur Zahlen, die es in Projektrack schon gibt, und ändert keine davon. Sie ist keine Buchhaltung: Zahlen aus Rechnungen finden Sie unter **Ergebnis des Zeitraums**, ein einzelnes Projekt auf seiner Seite.
+
+1. Wählen Sie auf der Startseite **Eigene Übersicht zusammenstellen** (braucht das Modul Controlling).
+2. Geben Sie ihr einen Namen und fügen Sie Karten hinzu. Angeboten werden nur Zahlen, die Sie sehen dürfen. Das Fragezeichen auf der Karte sagt, was die Zahl zählt.
+3. Wählen Sie je Karte die Darstellung (Zahl, Diagramm nach Monaten oder kleine Tabelle), den Zeitraum, ob sie für alles oder für ein Projekt oder einen Kunden gilt, und die Breite. **Dieser Monat** wandert von selbst weiter.
+4. Verschieben Sie eine Karte mit den Pfeilen oder, wenn die Karte ausgewählt ist, mit den Pfeiltasten. Eine Übersicht hat höchstens 12 Karten, und Sie können 10 Übersichten haben.
+5. **Anstelle der Startseite öffnen** macht sie zur ersten Seite. Die Startseite bleibt einen Reiter entfernt. **Wie am Anfang** entfernt alle eigenen Übersichten wieder.
+
+Jede Karte wird für den, der hinsieht, neu gerechnet, mit den Rechten in diesem Moment. Verlieren Sie ein Recht, ist die Karte einfach weg; mit dem Recht kommt sie zurück. **Nicht bekannt** heißt, dass etwas fehlt, zum Beispiel ein Eintrag ohne Satz, und nie null. Beträge in zwei Währungen werden nie addiert. Der Blick auf Zahlen einzelner Personen wird festgehalten, wie auf jeder anderen Seite.
+
+<!-- help: Controlling::Share Controlling::Offered -->
+## Eine Übersicht teilen
+
+Teilen Sie eine Übersicht, wenn mehrere auf dieselbe Seite sehen sollen, zum Beispiel die Leitungen am Montag. Sie brauchen das Recht **Übersichten und Berichte teilen**.
+
+1. Öffnen Sie Ihre Übersicht und wählen Sie **Teilen**.
+2. Wählen Sie **Alle in der Firma**, Abteilungen oder Personen und speichern Sie. Darunter steht, wie viele sie erhalten und welche Karten einige davon wegen ihrer Rechte nicht sehen. Ihnen wird das nicht gesagt, und Sie erfahren nicht, wer es ist.
+3. **Freigabe beenden** nimmt sie allen anderen sofort weg. Beenden und Entfernen gehen auch, wenn Sie das Recht zum Teilen nicht mehr haben oder keine gültige Lizenz da ist.
+
+**Was geteilt wird und was nicht:** nur, welche Karten wo stehen. Nie eine Zahl. Jede Karte wird für den gerechnet, der hinsieht: Amra sieht vielleicht die Marge aller Projekte, Selma nur die erfassten Stunden ihrer eigenen. Niemand außerhalb der Firma, kein Kunde und kein Link kann sie öffnen.
+
+Wer eine Übersicht erhält, findet sie unter **Mit Ihnen geteilt** auf der Startseite, kann sie **neben die Startseite** legen, zuerst öffnen oder **kopieren**. Was Sie später ändern, ändert sich bei allen; eine Kopie bleibt, wie sie war. Hat der Besitzer die Firma verlassen, findet sie, wer die Einstellungen verwaltet, am selben Ort unter **Besitzer nicht mehr da** und übernimmt oder entfernt sie.
+
+<!-- help: Controlling::Reports -->
+## Einen Bericht als Tabelle oder PDF mitnehmen
+
+Öffnen Sie **Controlling-Berichte** im Menü. Eine Übersicht ist zum Ansehen, ein Bericht zum Mitnehmen: zur Steuerberatung, in eine Besprechung oder in die Ablage. Es ist kein Servicebericht für einen Kunden. Es gibt vier:
+
+| Bericht | Was er sagt | Was er nicht sagt |
+|---|---|---|
+| **Stunden nach Projekten** | erfasste, genehmigte und abrechenbare Stunden | ob sie auf einer Rechnung stehen |
+| **Marge nach Kunden** | was die Arbeit gebracht hat, minus was sie gekostet hat | den Gewinn: Miete und andere Kosten der Firma fehlen darin |
+| **Auslastung nach Monaten** | Ihre Stunden für Kunden von Ihren verfügbaren Stunden; für Abteilungen mit dem Recht, sie zu sehen | etwas über eine einzelne andere Person |
+| **Wert der Arbeit nach Monaten** | was genehmigte Arbeit in dem Monat wert ist, in dem sie getan wurde | die Rechnungen dieses Monats oder das erhaltene Geld; seine beiden Spalten werden nie addiert |
+
+1. Wählen Sie den Bericht, den Zeitraum und, wo es angeboten wird, einen Kunden oder ein Projekt, dann **Anzeigen**.
+2. Wählen Sie **Tabelle (XLSX)** oder **PDF**. Die Datei enthält, was die Seite zeigt, für alles, was Sie sehen dürfen.
+
+In der Tabelle sind Beträge, Stunden und Prozente Zahlen, mit denen Sie weiterrechnen können. Ein Betrag hat seine Währung in der Spalte daneben, Stunden stehen zweimal da: als Zahl (1,50) und als Stunden und Minuten (1:30). Jede Währung hat ihre eigene Summe. Ein Feld, das nicht bekannt ist, ist **leer**, nie 0, und eine Zeile unter der Tabelle sagt, wie viele es sind. Spalten, die Sie nicht sehen dürfen, fehlen in der Datei. Jede Datei wird mit Ihrem Namen, dem Bericht und dem Zeitraum im Protokoll festgehalten.
+
+**Drei Beträge, die man leicht verwechselt:** **Einnahmen** auf der Startseite sind die Summe der ausgestellten Rechnungen. **Wert der Zeit** ist, was genehmigte Stunden wert sind, abgerechnet oder nicht. **Ertrag der Arbeit, für die Marge** ist dieser Wert bei Verträgen nach Stunden und bei einem vereinbarten Preis das, was abgerechnet wurde, im Monat der Rechnung. Darum ist die Marge eines vereinbarten Preises in einem Monat mit Kosten und ohne Rechnung negativ und im Monat der Rechnung hoch. Jede Datei sagt in ihren Hinweisen zuerst, was der Bericht nicht ist.
+
+Beispiel: Demo d.o.o. hat im ersten Quartal 10.000,00 BAM gebracht und 4.460,00 BAM gekostet, also steht in der Marge 5.540,00 und daneben BAM.
+
+<!-- help: Controlling::Schedules -->
+## Berichte per E-Mail
+
+Ein Bericht kann von selbst kommen, zum Beispiel die Stunden der letzten Woche jeden Montag um 7:00.
+
+1. Öffnen Sie **Controlling-Berichte**, wählen Sie **Per E-Mail senden** und dann **Neuer Zeitplan**.
+2. Wählen Sie den Bericht, den Zeitraum, wann er kommt und wer ihn erhält. **Am dritten Arbeitstag des Monats** zählt Montag bis Freitag ohne Feiertage, damit späte Einträge dabei sind. Es gilt die Zeit der Firma.
+3. Speichern Sie. Die Liste zeigt das nächste Mal, das letzte Mal und wie viele zurzeit nichts erhalten, weil das Recht fehlt.
+
+**Wer was erhält:** Jeder erhält einen eigenen Bericht, in diesem Moment mit den eigenen Rechten erstellt. Derselbe Zeitplan kann Amra also 40 Projekte bringen und Selma drei. Wer das Recht verloren hat, erhält nichts und erfährt es nicht. Wählbar sind nur Konten der Firma; einen Bericht für einen Kunden senden Sie selbst.
+
+**Was in der E-Mail ist:** Stunden nach Projekten und Wert der Arbeit nach Monaten kommen als Datei. **Marge nach Kunden** und **Auslastung nach Monaten** kommen nur als Link, weil es um Kosten und Personen geht. Im Text der E-Mail steht nie ein Betrag. Wer seine E-Mail-Adresse geändert und noch nicht bestätigt hat, erhält den Link, nicht die Datei.
+
+War der Server zu dieser Zeit aus, folgt eine E-Mail, für den Tag, für den sie gedacht war. Verlässt der Besitzer eines Zeitplans die Firma, wird nichts mehr gesendet: Wer die Einstellungen verwaltet und diese Berichte öffnen darf, wird benachrichtigt und übernimmt oder entfernt ihn. Verliert der Besitzer das Recht, diese Berichte zu sehen oder zu teilen, erhalten die anderen nichts. Für andere brauchen Sie das Recht **Übersichten und Berichte teilen**; an sich selbst dürfen Sie ohne es senden.
+
+<!-- help: Controlling::Revenue -->
+## Sehen, was abgerechnet ist und was abgerechnet werden kann
+
+Dies gehört zur Business-Edition; das Modul **Controlling** muss eingeschaltet sein. Sie brauchen außerdem die Rechte, Rechnungen und den Wert der Zeit zu sehen.
+
+Öffnen Sie **Umsatz** und wählen Sie die Monate und ob die Zeilen Kunden, Projekte oder Monate sind. Alle Beträge sind netto.
+
+- **Abgerechnet** zählt jedes ausgestellte Dokument im Monat seines Datums. Eine Gutschrift oder ein Storno mindert den Monat, in dem es ausgestellt wurde; ein alter Monat ändert sich also nie. Eine Anzahlung und ihre Schlussrechnung zählen zusammen einmal. Weiterberechnete Auslagen stehen darunter in einer eigenen Zeile.
+- **Genehmigt, nicht abgerechnet** ist Arbeit, die Sie heute abrechnen können, zum Satz bei der Genehmigung. Stunden auf einem Entwurf sind noch enthalten und gekennzeichnet. Ein Vertrag mit vereinbartem Preis hat hier nur seine genehmigten Stunden, ohne Wert: Er bringt, was Sie abrechnen, nicht was gearbeitet wurde.
+- **Eingereicht, nicht genehmigt, ungefähr** ist eine Schätzung zum Satz des Arbeitstags nach den heutigen Regeln. Zeit, die nicht eingereicht oder zurückgegeben wurde, zählt nicht.
+
+Gut zu wissen:
+
+- Die beiden Spalten für Stunden zeigen den heutigen Stand, nicht den am Ende des Zeitraums, und enthalten nur Stunden: Auslagen, die noch weiterzuberechnen sind, stehen nicht darin. Ältere genehmigte Stunden, die auf keiner Rechnung stehen, werden unter der Tabelle genannt.
+- Eine von Hand geschriebene Rechnung und eine Anzahlung nehmen keine Stunden weg, daher kann dieselbe Arbeit in zwei Spalten stehen. Eine Anzahlung zählt, wenn sie ausgestellt wird.
+- Eine ganz gutgeschriebene Rechnung behält ihre Stunden: Sie werden nicht erneut angeboten. Soll die Arbeit neu abgerechnet werden, stornieren Sie die Rechnung stattdessen.
+- Stunden folgen der heutigen Art des Vertrags, auch in alten Monaten. Stunden eines internen Projekts ohne Vertrag werden nicht gezeigt. Ein Vertrag nach Aufwand in einem Projekt mit Festpreis steht hier, aber eine Rechnung aus Zeiten lässt sich dafür nicht entwerfen: Schreiben Sie sie von Hand.
+- Beträge werden je Monat, Arbeitspaket und Satz gerundet und können daher um einen Cent von einer Rechnung oder dem Dashboard abweichen.
+
+Wählen Sie einen Kunden, um seine Projekte zu sehen, und ein Projekt, um seine Arbeitspakete zu sehen. **Rechnung schreiben** beginnt einen Entwurf. Beispiel: Von 100:00 genehmigten Stunden zu 100,00 sind 70:00 abgerechnet, 5:00 warten auf die Genehmigung. Die Zeile sagt 7.000,00, 3.000,00 und 500,00.
+
+Ob eine Rechnung **bezahlt** ist, ist eine andere Frage: siehe den Status unter **Rechnungen**. Dürfen Sie Rechnungen nur in einem Projekt sehen, enthalten die Seite und ihre Summen nur dieses Projekt.
+
+<!-- help: Controlling::RevenueForecast -->
+## Sehen, was voraussichtlich abgerechnet wird
+
+Öffnen Sie **Umsatz** > **Erwarteter Umsatz**. Gezeigt werden die nächsten sechs Monate, jeder Teil in einer eigenen Spalte:
+
+- **Genehmigt, nicht abgerechnet, minus Anzahlungen**: Stunden, die Sie heute abrechnen können, alle im ersten Monat. Eine Anzahlung, die noch keine Rechnung abgezogen hat, wird hier abgezogen, daher kann der Betrag unter null liegen.
+- **Wiederkehrende Rechnungen**: im Monat ihres Tages, bis zum Ende des Vertrags. Ein wartender Entwurf zählt, bis er ausgestellt ist.
+- **Verbleibende geplante Stunden**: geplante minus genehmigte Stunden offener Arbeitspakete nach Aufwand, verteilt auf die verbleibenden Arbeitstage, zum Satz des Tages. Es zählt der Satz der für das Arbeitspaket verantwortlichen Person, sonst einer, der für alle gilt.
+- **Rest vereinbarter Preise**: das Budget des Vertrags minus das Abgerechnete, im Monat des Vertragsendes. Ein Vertrag mit wiederkehrender Rechnung steht nur in deren Spalte.
+
+Was früher hätte kommen sollen, steht im ersten Monat als **überfällig**. Beispiel: 3.000,00 genehmigt, eine wiederkehrende Rechnung über 500,00 und 60:00 geplante Stunden zu 100,00 ergeben 9.500,00 im April.
+
+**Nicht in der Summe** nennt, was keinen Monat oder keinen Wert hat: Stunden ohne Satz, Arbeitspakete ohne Ende, Verträge ohne Ende. Dort stehen auch offene und angenommene Angebote: Ein offenes Angebot ist kein Auftrag. Erwarteter Umsatz ist auch kein erhaltenes Geld; er sagt, was Sie abrechnen werden, nicht wann es bezahlt wird.

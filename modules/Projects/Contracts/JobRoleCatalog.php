@@ -28,6 +28,12 @@ interface JobRoleCatalog
     public function held(string $userId, string $projectId): array;
 
     /**
+     * @param  list<string>  $projectIds
+     * @return list<string> people who hold the role in one of these projects now (S-1925)
+     */
+    public function holders(string $roleId, array $projectIds): array;
+
+    /**
      * Holds these roles until the end of the transaction, so none is deleted while it is being named (S-1746).
      *
      * @param  list<string>  $roleIds

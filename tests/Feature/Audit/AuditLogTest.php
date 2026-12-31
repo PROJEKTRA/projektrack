@@ -386,7 +386,7 @@ describe('append-only', function () {
                 continue;
             }
 
-            if (preg_match("/table\\(\\s*'audit_(log|chain_heads)'\\s*\\)\\s*->\\s*(?!where\\([^;]*->\\s*value\\()/", $file->getContents()) === 1) {
+            if (preg_match("/table\\(\\s*'audit_(log|chain_heads)'\\s*\\)\\s*->\\s*(?!where\\([^;]*->\\s*value\\(|orderBy\\([^;]*->\\s*cursor\\(|where\\([^;]*->\\s*(?:first|max)\\(|distinct\\(\\)->pluck\\()/", $file->getContents()) === 1) {
                 $offenders[] = $path;
             }
         }

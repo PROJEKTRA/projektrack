@@ -16,7 +16,7 @@ use Modules\Projects\Contracts\ProjectDirectory;
 /** Booked time of a person (S-1765, S-1766). It belongs to the accounts, so it stays without the name. */
 final readonly class PersonalTime implements PersonalRecords
 {
-    public function __construct(private ProjectDirectory $projects, private JobRoleCatalog $jobs) {}
+    public function __construct(private ProjectDirectory $projects, private JobRoleCatalog $jobs, private PrivacyOfPeople $privacy) {}
 
     public function area(): string
     {
@@ -41,6 +41,8 @@ final readonly class PersonalTime implements PersonalRecords
             ])->all()),
             'recurring' => array_values($regular->map(fn (RecurringBooking $r): array => ['work_package' => $package($r->work_package_id), 'minutes' => $r->minutes, 'text' => $r->description, 'from' => $r->valid_from->toDateString(), 'to' => $r->valid_to?->toDateString()])->all()),
             'running_timer' => array_values($timers->map(fn (Timer $t): array => ['work_package' => $package($t->work_package_id), 'since' => $t->started_at->toIso8601ZuluString(), 'text' => $t->description])->all()),
+            // Who opened the utilization of this person in the last year (S-2037).
+            'looks_at_utilization' => $this->privacy->looksAt($person),
         ];
     }
 

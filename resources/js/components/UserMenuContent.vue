@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { Info, LogOut, Settings } from '@lucide/vue';
+import { ExternalLink, Info, LogOut, Settings } from '@lucide/vue';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -14,6 +14,7 @@ import {
 import UserInfo from '@/components/UserInfo.vue';
 import { t } from '@/i18n/strings';
 import { forgetAssistant } from '@/lib/assistant';
+import { legalLinks } from '@/lib/legalLinks';
 import { forgetOffline, offlinePerson, waitingCount } from '@/lib/offline';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
@@ -65,6 +66,22 @@ defineProps<Props>();
                 <Info class="me-2 h-4 w-4" />
                 {{ $t('core:nav.about') }}
             </Link>
+        </DropdownMenuItem>
+        <!-- The company's own addresses (S-1884). -->
+        <DropdownMenuItem
+            v-for="link in legalLinks($page.props.brand?.links)"
+            :key="link.label"
+            :as-child="true"
+        >
+            <a
+                class="block w-full cursor-pointer"
+                :href="link.href"
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+                <ExternalLink class="me-2 h-4 w-4" />
+                {{ $t(link.label) }}
+            </a>
         </DropdownMenuItem>
     </DropdownMenuGroup>
     <DropdownMenuSeparator />

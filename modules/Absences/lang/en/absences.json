@@ -312,7 +312,7 @@
     "team.days_away": "Days absent",
     "manage.lead": "The leads of the projects",
     "settings.deputies_decide": "Deputies approve time and expenses",
-    "settings.deputies_decide_help": "While the approved absence of an approver runs, the deputy named in it can approve what the approver may, never the own. Off, a deputy only decides on absences.",
+    "settings.deputies_decide_help": "While the approved absence of an approver runs, the deputy named in it can approve what the approver may, never the own. Off, a deputy only decides on absences. It also holds for approvals that rules ask for.",
     "stands_for": "You stand in for {name} until {date} and approve time and expenses for them.",
     "stands_for_factor": "You stand in for {name} until {date}. To approve time and expenses for them, set up two-factor authentication in your security settings first.",
     "carry.waiting_title": "Days of {year} in open requests",
@@ -386,5 +386,12 @@
     "balance.day": "In this balance a day is {hours}, the average of the days you work. Hours count as the part of the day they were taken on.",
     "time.recounted": "{count, plural, one {# absence counts anew, and the person is told.} other {# absences count anew, and the person is told.}}",
     "assistant.ask_absence": "Ask for an absence",
-    "assistant.no_hours": "Your company has no leave by the hour. Ask for a whole or half day on the page of absences."
+    "assistant.no_hours": "Your company has no leave by the hour. Ask for a whole or half day on the page of absences.",
+    "auto.rejected": "An absence is refused",
+    "auto.cancelled": "An absence is cancelled",
+    "auto.template.rejected": "Tell somebody when an absence is refused",
+    "auto.template.rejected_hint": "You choose who is told. The message names the person and the days, never the kind or the reason.",
+    "auto.template.rejected_text": "The absence of '{{absence.person}}' from '{{absence.from}}' to '{{absence.to}}' was refused.",
+    "team.hours_of": "{free} of {full} to work",
+    "team.hours_assumed": "No working time is set for this person: 8 hours from Monday to Friday are assumed"
 }

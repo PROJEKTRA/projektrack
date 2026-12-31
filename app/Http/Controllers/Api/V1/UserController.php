@@ -17,6 +17,7 @@ use App\Users\People;
 use App\Users\PeopleList;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
@@ -32,7 +33,7 @@ class UserController extends Controller
 
     private const array USER = [
         'type' => 'object',
-        'required' => ['id', 'name', 'email', 'type', 'active', 'invitation_open', 'two_factor', 'roles', 'skills', 'languages', 'department_id'],
+        'required' => ['id', 'name', 'email', 'type', 'active', 'invitation_open', 'two_factor', 'roles', 'skills', 'languages', 'department_id', 'first_day', 'last_day'],
         'properties' => [
             'id' => ['type' => 'string'],
             'name' => ['type' => 'string'],
@@ -45,6 +46,8 @@ class UserController extends Controller
             'skills' => self::WORDS,
             'languages' => self::WORDS,
             'department_id' => ['type' => ['string', 'null'], 'description' => 'As /api/v1/departments gives them.'],
+            'first_day' => ['type' => ['string', 'null'], 'format' => 'date', 'description' => 'First day in the company; no hours to work before it. Null when it is not known.'],
+            'last_day' => ['type' => ['string', 'null'], 'format' => 'date', 'description' => 'Last day in the company; no hours to work after it. It ends no account.'],
         ],
     ];
 
@@ -64,7 +67,7 @@ class UserController extends Controller
     #[ApiOperation(summary: 'One person.', scope: 'core:people', permission: 'core.users.manage', response: self::USER)]
     public function show(string $user): JsonResponse
     {
-        return $this->one(User::query()->findOrFail($user));
+        return $this->one($this->people->known()->findOrFail($user));
     }
 
     #[ApiOperation(summary: 'Invite a person by mail with roles, and with "projects" where that module is on. The link is valid for 7 days. Refused (403) when a role holds a right the token user does not have, and (422) when the plan has no free place; then nobody is created. "sent" says whether the mail went out.', scope: 'core:people', permission: 'core.users.manage', status: 201, response: ['type' => 'object', 'required' => ['id', 'sent'], 'properties' => ['id' => ['type' => 'string'], 'sent' => ['type' => 'boolean']]], request: ['type' => 'object', 'required' => ['name', 'email', 'roles'], 'properties' => ['name' => ['type' => 'string', 'maxLength' => 200], 'email' => ['type' => 'string', 'format' => 'email', 'maxLength' => 254], 'roles' => self::ROLES, 'projects' => ['type' => 'array', 'maxItems' => 50, 'items' => ['type' => 'object', 'required' => ['id', 'role'], 'properties' => ['id' => ['type' => 'string'], 'role' => ['type' => 'string', 'description' => 'A role in projects, as /api/v1/roles gives them.']]]]]])]
@@ -91,22 +94,28 @@ class UserController extends Controller
         return response()->json(['sent' => $this->people->inviteAgain($this->currentUser($request), $user) === Password::RESET_LINK_SENT]);
     }
 
-    #[ApiOperation(summary: 'Change name, roles, skills or languages; what is left out stays. Skills and languages can also be changed for the own account. The address only while the invitation is unused: afterwards it is the way to a new password, so only a person changes it (422). "roles" replaces all roles. Not the own account, nobody with more rights than the token user (403), and never the last administrator (422).', scope: 'core:people', permission: 'core.users.manage', response: self::USER, request: ['type' => 'object', 'properties' => ['name' => ['type' => 'string', 'maxLength' => 200], 'email' => ['type' => 'string', 'format' => 'email', 'maxLength' => 254], 'roles' => self::ROLES, 'skills' => self::WORDS, 'languages' => self::WORDS]])]
+    #[ApiOperation(summary: 'Change name, roles, skills, languages or the first and last day in the company; what is left out stays. Skills, languages and the two days can also be changed for the own account. The address only while the invitation is unused: afterwards it is the way to a new password, so only a person changes it (422). "roles" replaces all roles. Not the own account, nobody with more rights than the token user (403), and never the last administrator (422).', scope: 'core:people', permission: 'core.users.manage', response: self::USER, request: ['type' => 'object', 'properties' => ['name' => ['type' => 'string', 'maxLength' => 200], 'email' => ['type' => 'string', 'format' => 'email', 'maxLength' => 254], 'roles' => self::ROLES, 'skills' => self::WORDS, 'languages' => self::WORDS, 'first_day' => ['type' => ['string', 'null'], 'format' => 'date'], 'last_day' => ['type' => ['string', 'null'], 'format' => 'date']]])]
     public function update(Request $request, string $user): JsonResponse
     {
-        $input = $request->except(['skills', 'languages']);
+        $input = $request->except(['skills', 'languages', 'first_day', 'last_day']);
         $words = $request->only(['skills', 'languages']);
-        if ($input === [] && $words !== []) {
-            return $this->one($this->people->describe($this->currentUser($request), $user, $words)->refresh());
+        $days = $request->only(['first_day', 'last_day']);
+        $describe = function () use ($request, $user, $words, $days): User {
+            $person = $this->people->describe($this->currentUser($request), $user, $words);
+
+            return $days === [] ? $person : $this->people->employ($this->currentUser($request), $user, $days);
+        };
+        if ($input === [] && [...$words, ...$days] !== []) {
+            return $this->one(DB::transaction($describe)->refresh());
         }
         // Whoever holds the address can set a password: a token must not become a way into an account.
         if (isset($input['email']) && $this->people->unusedInvitations([strtolower($user)]) === []) {
             throw ValidationException::withMessages(['email' => __('core:users.email_page')]);
         }
-        $input['roles'] ??= $this->permissions->roleIdsOf(User::query()->findOrFail($user));
+        $input['roles'] ??= $this->permissions->roleIdsOf($this->people->known()->findOrFail($user));
 
-        $person = DB::transaction(function () use ($request, $user, $input, $words): User {
-            $this->people->describe($this->currentUser($request), $user, $words);
+        $person = DB::transaction(function () use ($request, $user, $input, $describe): User {
+            $describe();
 
             return $this->people->change($this->currentUser($request), $user, $input);
         });
@@ -130,6 +139,14 @@ class UserController extends Controller
         return $this->show($user);
     }
 
+    #[ApiOperation(summary: 'Delete somebody who has done nothing yet, for example an invitation to a wrong address. Whoever booked time or stands in a document stays (422): deactivate them instead. Never the last administrator (422).', scope: 'core:people', permission: 'core.users.manage', status: 204)]
+    public function destroy(Request $request, string $user): Response
+    {
+        $this->people->delete($this->currentUser($request), $user);
+
+        return response()->noContent();
+    }
+
     private function one(User $person): JsonResponse
     {
         $this->permissions->flush();
@@ -146,6 +163,7 @@ class UserController extends Controller
             'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'type' => $u->user_type->value, 'active' => $u->deactivated_at === null,
             'invitation_open' => isset($unused[$u->id]), 'two_factor' => $u->two_factor_confirmed_at !== null, 'roles' => $this->permissions->roleIdsOf($u),
             'skills' => $u->skills, 'languages' => $u->languages, 'department_id' => $u->department_id,
+            'first_day' => $u->first_day?->toDateString(), 'last_day' => $u->last_day?->toDateString(),
         ], $people));
     }
 }

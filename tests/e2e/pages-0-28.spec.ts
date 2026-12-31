@@ -35,7 +35,9 @@ async function work(page: Page, stamp: string): Promise<string> {
         await field(page, 'name').fill(name);
         await page.getByTestId('dialog-save').tap();
         await expect(
-            page.getByRole('listitem').filter({ hasText: name }),
+            page
+                .locator('[data-test^="package-row-"]')
+                .filter({ hasText: name }),
         ).toBeVisible();
     }
 

@@ -74,7 +74,7 @@ class SendQuote implements ShouldBeEncrypted, ShouldQueue
             $locale = is_string($content['locale'] ?? null) ? $content['locale'] : 'bs';
             $number = "{$version->quote->number} v{$version->version}";
             $strings = app(Strings::class);
-            $values = ['number' => $number, 'title' => $version->quote->title, 'seller' => is_array($content['seller'] ?? null) && is_string($content['seller']['name'] ?? null) ? $content['seller']['name'] : ''];
+            $values = ['number' => $number, 'title' => is_string($content['title'] ?? null) ? $content['title'] : $version->quote->title, 'seller' => is_array($content['seller'] ?? null) && is_string($content['seller']['name'] ?? null) ? $content['seller']['name'] : ''];
             $args = AppNotice::escapeMarkdown($values);
             $own = fn (string $text): string => strtr($text, ['{number}' => $values['number'], '{title}' => $values['title'], '{seller}' => $values['seller']]);
             $mail = (new MailMessage)->subject($delivery->subject !== null ? $own($delivery->subject) : $strings->get('quotes:send.subject', ['number' => $number], $locale));
@@ -134,7 +134,7 @@ class SendQuote implements ShouldBeEncrypted, ShouldQueue
     public static function link(QuoteVersion $version, User $user, ?string $recipient = null): array
     {
         $days = (int) ceil(now()->diffInDays($version->valid_until->endOfDay(), true)) + 1;
-        $made = app(SharedLinks::class)->create($user, QuoteLink::TYPE, $version->id, QuoteLink::ACTIONS, $days, recipient: $recipient);
+        $made = app(SharedLinks::class)->create($user, QuoteLink::TYPE, $version->id, $recipient, QuoteLink::ACTIONS, $days);
 
         return ['url' => route('shared.show', ['token' => $made['token']]), 'link' => $made['link']];
     }

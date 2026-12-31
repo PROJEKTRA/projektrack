@@ -21,7 +21,9 @@ use App\Models\StoredFile;
 use App\Models\User;
 use App\SavedViews\SavedView;
 use App\SavedViews\SavedViewTile;
+use App\SecondLook\SecondLook;
 use App\Users\Department;
+use App\Users\DepartmentStay;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -44,7 +46,9 @@ final readonly class AccountRecords implements PersonalRecords
                 'leads_departments' => array_values(array_filter(Department::query()->where('lead_id', $person->id)->orderBy('name')->pluck('name')->all(), is_string(...))),
                 'roles' => array_values($person->roles()->get()->map(fn (Role $r): string => $r->label())->all()),
                 'two_factor_since' => $person->two_factor_confirmed_at?->toIso8601ZuluString(), 'created' => $person->created_at?->toIso8601ZuluString(), 'deactivated' => $person->deactivated_at?->toIso8601ZuluString(),
+                'first_day' => $person->first_day?->toDateString(), 'last_day' => $person->last_day?->toDateString(),
             ]],
+            'departments' => array_values(DepartmentStay::query()->where('user_id', $person->id)->orderBy('valid_from')->get()->map(fn (DepartmentStay $s): array => ['department' => Department::query()->find($s->department_id)?->name, 'from' => $s->valid_from->toDateString()])->all()),
             'sessions' => array_values(DB::table('sessions')->where('user_id', $person->id)->get(['ip_address', 'user_agent', 'last_activity'])
                 ->map(fn (object $s): array => ['address' => $s->ip_address ?? null, 'browser' => $s->user_agent ?? null, 'last_used' => is_numeric($s->last_activity ?? null) ? gmdate('Y-m-d\TH:i:s\Z', (int) $s->last_activity) : null])->all()),
             'api_tokens' => array_values(ApiToken::query()->where('tokenable_id', $person->id)->get()
@@ -54,6 +58,10 @@ final readonly class AccountRecords implements PersonalRecords
             'shared_links' => array_values(SharedLink::query()->where('created_by', $person->id)->get()->map(fn (SharedLink $l): array => ['created' => $l->created_at?->toIso8601ZuluString(), 'expires' => $l->expires_at->toIso8601ZuluString()])->all()),
             'files' => array_values(StoredFile::query()->where('uploaded_by', $person->id)->orderBy('id')->get()->map(fn (StoredFile $f): array => ['name' => $f->original_name, 'bytes' => $f->size_bytes, 'uploaded' => $f->created_at?->toIso8601ZuluString()])->all()),
             'notices' => array_values(AppNotification::query()->where('user_id', $person->id)->orderBy('id')->get()->map(fn (AppNotification $n): array => ['kind' => $n->type, 'sent' => $n->created_at?->toIso8601ZuluString(), 'read' => $n->read_at?->toIso8601ZuluString()])->all()),
+            // What the person asked for or answered as the second person (S-1890, S-1891), with the own reasons only.
+            'second_looks' => array_values(SecondLook::query()->where('asked_by', $person->id)->orWhere('decided_by', $person->id)->orderBy('id')->get()->map(fn (SecondLook $l): array => [
+                'of' => $l->record_type, 'action' => $l->action, 'status' => $l->status, 'asked' => $l->asked_by === $person->id ? $l->created_at->toIso8601ZuluString() : null, ...($l->decided_by === $person->id ? ['answered' => $l->decided_at?->toIso8601ZuluString(), 'reason' => $l->reason] : []),
+            ])->all()),
             'choice_of_notices' => array_values(NotificationPreference::query()->where('user_id', $person->id)->get()->map(fn (NotificationPreference $n): array => ['kind' => $n->type, 'by' => $n->channel, 'how_often' => $n->frequency])->all()),
             'saved_views' => array_values(SavedView::query()->where('owner_id', $person->id)->orderBy('id')->get()->map(fn (SavedView $v): array => ['list' => $v->list, 'name' => $v->name, 'shared' => $v->shared, 'filters' => $v->address])->all()),
             'dashboard_views' => array_values(SavedView::query()->whereIn('id', SavedViewTile::query()->where('user_id', $person->id)->select('view_id'))->orderBy('id')->get()->map(fn (SavedView $v): array => ['list' => $v->list, 'name' => $v->name])->all()),

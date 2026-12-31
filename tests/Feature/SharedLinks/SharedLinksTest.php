@@ -7,6 +7,7 @@
 
 use App\Http\Middleware\SetSecurityHeaders;
 use App\Models\AuditEntry;
+use App\Models\BrandProfile;
 use App\Models\SharedLink;
 use App\Models\SharedLinkAccess;
 use App\Models\StoredFile;
@@ -96,7 +97,7 @@ beforeEach(function () {
 
 function share(array $actions = ['view'], int $days = 30, ?string $password = null): array
 {
-    return test()->links->create(test()->owner, 'fake_report', test()->report->id, $actions, $days, $password);
+    return test()->links->create(test()->owner, 'fake_report', test()->report->id, null, $actions, $days, $password);
 }
 
 /** The page without the nonce, which differs per response. */
@@ -132,14 +133,14 @@ it('caps the validity at the tenant limit', function () {
 });
 
 it('lets only people who may share the object create a link', function () {
-    $this->links->create(User::factory()->create(), 'fake_report', $this->report->id);
+    $this->links->create(User::factory()->create(), 'fake_report', $this->report->id, null);
 })->throws(AuthorizationException::class);
 
 it('refuses to share an object of another tenant', function () {
     $foreign = app(TenantContext::class)->run(Tenant::factory()->create(), fn () => fakeReport());
     $this->target->owners[$foreign->id] = $this->owner->id;
 
-    $this->links->create($this->owner, 'fake_report', $foreign->id);
+    $this->links->create($this->owner, 'fake_report', $foreign->id, null);
 })->throws(AuthorizationException::class);
 
 it('refuses weak link passwords', function () {
@@ -233,6 +234,15 @@ it('never resolves a link on another tenant\'s host', function () {
 
     $this->get("http://other.test/s/{$token}")->assertNotFound();
     $this->get("http://localhost/s/{$token}")->assertOk();
+});
+
+it('S-1884 names the legal notice of the company the page belongs to, of no other', function () {
+    BrandProfile::query()->create(['legal_notice_url' => 'https://example.com/notice', 'help_address' => 'help@example.com']);
+    $token = share(['download'], password: 'correct horse battery')['token'];
+    Tenant::factory()->withDomain('other.test')->create();
+
+    $this->get("/s/{$token}")->assertInertia(fn (AssertableInertia $page) => $page->component('shared/Unlock')->where('brand.links.legalNotice', 'https://example.com/notice')->where('brand.links.help', null));
+    $this->get('http://other.test/login')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('brand.links.legalNotice', null));
 });
 
 it('asks for the password before anything is shown', function () {

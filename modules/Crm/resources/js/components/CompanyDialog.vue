@@ -33,7 +33,12 @@ import type {
     SiteData,
 } from '../types';
 
-const props = defineProps<{ meta: CompanyFormMeta; company?: CompanyData }>();
+const props = defineProps<{
+    meta: CompanyFormMeta;
+    company?: CompanyData;
+    /** What else archiving the customer does; asked before it is saved. */
+    archiveWarning?: string | null;
+}>();
 const { locale } = useStrings();
 const open = defineModel<boolean>('open', { required: true });
 
@@ -75,6 +80,7 @@ function values() {
         einvoice_format: c?.einvoice_format ?? 'pdf',
         delivery_channel: c?.delivery_channel ?? 'email',
         leitweg_id: c?.leitweg_id ?? null,
+        account_owner_id: c?.account_owner_id ?? '',
         tax: {
             ...(c?.tax ?? {
                 tax_status: 'domestic',
@@ -114,8 +120,17 @@ function options(prefix: string, list: string[]) {
 }
 
 function submit(): void {
+    if (
+        props.archiveWarning &&
+        form.status === 'archived' &&
+        props.company?.status !== 'archived' &&
+        !window.confirm(props.archiveWarning)
+    ) {
+        return;
+    }
     const request = form.transform(({ tax, contacts, ...rest }) => ({
         ...rest,
+        account_owner_id: rest.account_owner_id || null,
         // Parts the user may not change are not sent at all.
         ...(props.meta.can.tax ? { tax } : {}),
         ...(props.meta.can.contacts
@@ -194,6 +209,27 @@ function submit(): void {
                                 :options="
                                     options('status', ['active', 'archived'])
                                 "
+                            />
+                            <SelectField
+                                v-model="form.account_owner_id"
+                                name="account_owner_id"
+                                :label="$t('crm:field.account_owner')"
+                                :hint="$t('crm:hint.account_owner')"
+                                :errors="errors"
+                                :options="[
+                                    {
+                                        // Who has left stays noted until somebody else is chosen.
+                                        value:
+                                            (!company?.account_owner &&
+                                                company?.account_owner_id) ||
+                                            '',
+                                        text: $t('crm:owner.nobody'),
+                                    },
+                                    ...meta.people.map((p) => ({
+                                        value: p.id,
+                                        text: p.name,
+                                    })),
+                                ]"
                             />
                         </div>
                     </fieldset>

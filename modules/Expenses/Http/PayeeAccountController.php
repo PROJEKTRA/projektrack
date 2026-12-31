@@ -54,9 +54,18 @@ class PayeeAccountController extends Controller
     {
         $request->validate(['holder' => ['required', 'string', 'max:70'], 'iban' => ['required', 'string', 'max:42'], 'user_id' => ['nullable', 'string', 'size:26']]);
         $by = $this->currentUser($request);
-        $target = $request->filled('user_id') ? User::query()->whereNull('anonymized_at')->findOrFail($request->string('user_id')->toString()) : $by;
+        $target = $request->filled('user_id') ? User::query()->whereNull('anonymized_at')->whereNotIn('user_type', ['portal', 'service'])->findOrFail($request->string('user_id')->toString()) : $by;
         $accounts->set($target, $request->string('holder')->toString(), $request->string('iban')->toString(), $by);
 
         return response()->json(['account' => $accounts->masked($target)]);
+    }
+
+    #[ApiOperation(summary: 'Take out the own account for money paid back.', scope: 'expenses:write', permission: 'expenses.submit', response: self::STATE, tag: 'expenses')]
+    public function apiForget(Request $request, PayeeAccounts $accounts): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $accounts->forget($user, $user);
+
+        return response()->json(['account' => null]);
     }
 }

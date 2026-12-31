@@ -7,13 +7,16 @@
 
 namespace Modules\AutomationPro\Domain;
 
+use App\Authorization\UserType;
 use App\Models\User;
-use App\Privacy\Mentions;
 use App\Privacy\PersonalRecords;
+use Illuminate\Database\Eloquent\Builder;
 
 /** Answers of a person to approvals of rules (S-1765, S-1766). They stay without the name. */
-final class PersonalVotes implements PersonalRecords
+final readonly class PersonalVotes implements PersonalRecords
 {
+    public function __construct(private ContactQuestions $questions) {}
+
     public function area(): string
     {
         return 'approvals';
@@ -21,7 +24,7 @@ final class PersonalVotes implements PersonalRecords
 
     public function export(User $person): array
     {
-        return ['answers' => array_values(Vote::query()->where('user_id', $person->id)->orderBy('id')->get()->map(fn (Vote $v): array => ['approved' => $v->approved, 'text' => $v->comment, 'at' => $v->decided_at?->toIso8601ZuluString()])->all())];
+        return ['answers' => array_values(Vote::query()->where(fn (Builder $q) => $q->where('user_id', $person->id)->orWhere('decided_by', $person->id))->orderBy('id')->get()->map(fn (Vote $v): array => ['approved' => $v->approved, 'text' => $v->comment, 'at' => $v->decided_at?->toIso8601ZuluString(), ...($v->decided_by === null ? [] : ['by_deputy' => $v->decided_by !== $person->id, 'as_deputy' => $v->decided_by === $person->id])])->all()), ...($person->user_type === UserType::Portal ? $this->questions->export(mb_strtolower($person->email)) : [])];
     }
 
     public function open(User $person): array
@@ -32,8 +35,8 @@ final class PersonalVotes implements PersonalRecords
     /** The question itself can name the person, such as the one about an absence. */
     public function forget(User $person, string $former): void
     {
-        Approval::query()->lazyById(200)
-            ->filter(fn (Approval $a): bool => Mentions::in("{$a->subject}\n{$a->detail}", $person))
-            ->each(fn (Approval $a) => $a->update(['subject' => Mentions::replace($a->subject, $person, $former), 'detail' => $a->detail === null ? null : Mentions::replace($a->detail, $person, $former)]));
+        ApprovalsNamingContacts::replace($person, $former);
+        // An account of the portal answers as a contact (S-2000).
+        $person->user_type === UserType::Portal && $this->questions->forget(mb_strtolower($person->email));
     }
 }

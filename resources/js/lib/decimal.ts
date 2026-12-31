@@ -78,6 +78,25 @@ export function showDecimal(
     return `${match[1]}${signs(meta).decimal}${places}`;
 }
 
+/**
+ * A plain amount as people read it: "1500" is "1.500,00" (bs). Digits after the second stay, so that a refused
+ * "1.500" is not shown as another number.
+ */
+export function showAmount(
+    value: string,
+    meta: FormatsMeta = formatsMeta(),
+): string {
+    const match = /^-?\d+(?:\.(\d+))?$/.exec(value);
+
+    return match
+        ? formatNumber(
+              Number(value),
+              Math.max(2, (match[1] ?? '').length),
+              meta,
+          )
+        : value;
+}
+
 /** A stored number to read, without the zeros nobody typed: "1250.5000" is "1.250,50" (bs). */
 export function formatDecimal(
     value: string,

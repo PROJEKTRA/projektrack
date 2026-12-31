@@ -25,6 +25,7 @@ class EnsureTwoFactorEnrolled
         'security.edit',
         // The texts of the setup page itself, and the password form on it (QA-25).
         'strings.signed_in',
+        'strings.portal',
         'user-password.update',
         'password.confirm',
         'password.confirm.store',

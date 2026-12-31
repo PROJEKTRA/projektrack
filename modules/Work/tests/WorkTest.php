@@ -8,6 +8,7 @@
 use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
 use App\Automation\Causation;
+use App\Files\MalwareScan;
 use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
@@ -42,6 +43,7 @@ use Modules\Timesheets\Domain\Timer;
 use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\Timesheets;
 use Modules\Work\Domain\Access;
+use Modules\Work\Domain\CustomField;
 use Modules\Work\Domain\Fields;
 use Modules\Work\Domain\Filters;
 use Modules\Work\Domain\Flow;
@@ -192,11 +194,14 @@ it('holds the levels: epics above work, sub-tasks below it', function () {
 it('follows the workflow of the type and moves its tasks when that changes', function () {
     $task = workIssue('Build', [], 'story');
     $this->post("/tasks/{$task->id}/move", ['status' => 'doing']);
+    $before = $task->workflow_id;
     $software = app(Workflows::class)->standard('software');
     $admin = workUser('admin', 'Admin');
     $this->actingAs($this->lead)->get('/tasks/types')->assertForbidden();
     $this->actingAs($admin)->put('/tasks/types/'.workType('story'), ['name' => 'Story', 'level' => 0, 'workflow_id' => $software->id, 'active' => true])->assertSessionHasNoErrors();
-    expect($task->refresh()->only(['workflow_id', 'status']))->toBe(['workflow_id' => $software->id, 'status' => 'doing']);
+    expect($task->refresh()->only(['workflow_id', 'status']))->toBe(['workflow_id' => $software->id, 'status' => 'doing'])
+        // The log names both: with another workflow tasks can get past an approval (A7).
+        ->and(AuditEntry::query()->where('action', 'work.type_saved')->sole()->contextData())->toMatchArray(['workflow' => $software->id, 'workflow_before' => $before]);
 
     // Only the ways of the workflow, and only with what they ask for.
     $this->actingAs($this->member)->post("/tasks/{$task->id}/move", ['status' => 'done'])->assertSessionHasErrors('transition');
@@ -210,6 +215,31 @@ it('follows the workflow of the type and moves its tasks when that changes', fun
     expect($task->refresh()->status)->toBe('doing');
     $this->post("/tasks/projects/{$this->project->id}", ['title' => 'x', 'issue_type_id' => workType('bug')])->assertSessionHasErrors('issue_type_id');
     $this->get("/tasks/{$task->id}")->assertInertia(fn (AssertableInertia $p) => $p->component('Work::Task', false)->where('issue.key', 'WEB-1')->has('issue.transitions', 2));
+});
+
+it('keeps identifiers sent in capitals as those they stand for (reviews of 0.31)', function () {
+    $epic = workIssue('Epic', [], 'epic');
+    $task = workIssue('Task');
+    $package = app(WorkBreakdown::class)->add($this->project, ['name' => 'Build', 'billable' => true], null);
+    $sprint = Sprint::query()->create(['project_id' => $this->project->id, 'name' => 'S', 'state' => 'planned']);
+    $ids = ['parent_id' => $epic->id, 'assignee_id' => $this->member->id, 'reporter_id' => $this->lead->id, 'work_package_id' => $package->id, 'sprint_id' => $sprint->id, 'issue_type_id' => workType('story')];
+    $this->patch("/tasks/{$task->id}", array_map(strtoupper(...), $ids))->assertSessionHasNoErrors();
+    expect($task->refresh()->only(array_keys($ids)))->toEqual($ids);
+
+    $this->patch("/tasks/{$task->id}", ['parent_id' => null, 'assignee_id' => null, 'sprint_id' => null])->assertSessionHasNoErrors();
+    $this->post("/tasks/{$task->id}/drop", ['parent_id' => strtoupper($epic->id), 'assignee_id' => strtoupper($this->member->id)])->assertSessionHasNoErrors();
+    $this->post("/tasks/{$task->id}/rank", ['sprint_id' => strtoupper($sprint->id)])->assertSessionHasNoErrors();
+    expect($task->refresh()->only(['parent_id', 'assignee_id', 'sprint_id']))->toEqual(['parent_id' => $epic->id, 'assignee_id' => $this->member->id, 'sprint_id' => $sprint->id]);
+
+    $software = app(Workflows::class)->standard('software')->id;
+    $this->put("/tasks/projects/{$this->project->id}/settings", ['key' => 'WEB', 'types' => [['id' => strtoupper(workType('story')), 'enabled' => true, 'workflow_id' => strtoupper($software)]]])->assertSessionHasNoErrors();
+    expect(DB::table('issue_type_projects')->where('project_id', $this->project->id)->where('workflow_id', $software)->value('issue_type_id'))->toBe(workType('story'));
+    $this->actingAs(workUser('admin', 'Admin'))->put('/tasks/types/'.workType('bug'), ['name' => 'Bug', 'level' => 0, 'workflow_id' => strtoupper($software), 'active' => true])->assertSessionHasNoErrors();
+    expect(IssueType::query()->findOrFail(workType('bug'))->workflow_id)->toBe($software);
+
+    $this->post('/tasks/fields', ['name' => 'Browser', 'kind' => 'text', 'required' => false, 'active' => true, 'project_ids' => [strtoupper($this->project->id)], 'type_ids' => [strtoupper(workType('bug'))]])->assertSessionHasNoErrors();
+    $field = CustomField::query()->where('name', 'Browser')->sole();
+    expect([$field->project_ids, $field->type_ids])->toEqual([[$this->project->id], [workType('bug')]]);
 });
 
 it('tells who gets a task, who is named and who watches', function () {
@@ -2297,4 +2327,25 @@ it('keeps the sum after a returned day, a timer, time kept without a network and
     expect(weekEntries())->toBe([[105, 90]]);
     $this->delete("/tasks/{$task->id}/time/".IssueTime::query()->orderBy('id')->firstOrFail()->id)->assertRedirect();
     expect(weekEntries())->toBe([[45, 30]]);
+});
+
+it('keeps in the audit log that a file for a task was refused as malware', function () {
+    $task = workIssue('Server');
+    [$ours, $theirs] = stream_socket_pair(PHP_OS_FAMILY === 'Windows' ? STREAM_PF_INET : STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+    fwrite($theirs, "stream: Win.Test.Synthetic FOUND\0");
+    stream_socket_shutdown($theirs, STREAM_SHUT_WR);
+    app()->bind(MalwareScan::class, fn (): MalwareScan => new MalwareScan('unix:///fake', 5, fn () => $ours));
+    $this->actingAs($this->member)->post("/tasks/{$task->id}/files", ['file' => UploadedFile::fake()->createWithContent('note.txt', 'hello')])->assertSessionHasErrors('file');
+
+    expect(AuditEntry::query()->where('action', 'files.refused')->sole()->actor_id)->toBe($this->member->id)
+        ->and(IssueFile::query()->exists())->toBeFalse()->and(StoredFile::query()->exists())->toBeFalse();
+});
+
+it('orders places by their signs, whatever language the database sorts in', function () {
+    $ranks = ['aa', 'ch', 'd0', 'i000li', 'i000lj', 'i000lk', 'i000lz', 'i000m0', 'zz'];
+    foreach (array_reverse($ranks) as $rank) {
+        DB::table('issues')->where('id', workIssue("At {$rank}")->id)->update(['rank' => $rank]);
+    }
+    expect(Issue::query()->orderBy('rank')->pluck('rank')->all())->toBe($ranks)->and(Issue::query()->max('rank'))->toBe('zz')
+        ->and(Issue::query()->where('rank', '>', 'i000lk')->orderBy('rank')->value('rank'))->toBe('i000lz');
 });

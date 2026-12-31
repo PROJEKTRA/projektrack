@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Rates\Contracts\TimeValues;
 use Modules\Rates\Domain\ExchangeRate;
 use Modules\Rates\Domain\Margins;
 use Modules\Rates\Domain\ProjectJobRole;
@@ -25,6 +26,7 @@ use Modules\Rates\Domain\SurchargeRule;
 use Modules\Rates\Domain\Surcharges;
 use Modules\Rates\Domain\UserJobRole;
 use Modules\Rates\Domain\WorkRoles;
+use Modules\Timesheets\Contracts\ApprovedTime;
 
 /** Rates of single entries and the end of job roles (BL-038), as in the user interface. */
 class RateApiController extends Controller
@@ -95,6 +97,12 @@ class RateApiController extends Controller
         $request->validate(['from' => ['required', 'date_format:Y-m-d'], 'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from']]);
 
         return response()->json(['data' => $margins->between($request->string('from')->toString(), $request->string('to')->toString())]);
+    }
+
+    #[ApiOperation(summary: 'Give a value to approved time of a period ("from", "to") that has none, by the rates of its days. What has a value keeps it, so sending it twice changes nothing more. Needs rates.view_cost and rates.view_sales as well.', scope: 'rates:write', permission: 'rates.manage', response: ['type' => 'object', 'required' => ['valued'], 'properties' => ['valued' => ['type' => 'integer', 'description' => 'How many values were given now: the sale and the cost of an entry count each. What still has none is told by the margin (without_sales, without_cost).']]], request: ['type' => 'object', 'required' => ['from', 'to'], 'properties' => ['from' => ['type' => 'string', 'format' => 'date'], 'to' => ['type' => 'string', 'format' => 'date']]], tag: 'rates')]
+    public function valueMissing(Request $request, ProjectDirectory $projects, ApprovedTime $time, TimeValues $values): JsonResponse
+    {
+        return response()->json(['valued' => RateController::value($request, $projects, $time, $values, $this->currentUser($request))]);
     }
 
     #[ApiOperation(summary: 'Add a job role to the list of the company. Needs rates.view_sales as well.', scope: 'rates:write', permission: 'rates.manage', response: ['type' => 'object', 'required' => ['id', 'name'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string']]], status: 201, request: ['type' => 'object', 'required' => ['name'], 'properties' => ['name' => ['type' => 'string', 'maxLength' => 120]]], tag: 'rates')]
@@ -170,6 +178,14 @@ class RateApiController extends Controller
         $rates->endJobRole($row, $request->string('valid_to')->toString(), $this->currentUser($request));
 
         return response()->json(['id' => $row->id, 'valid_to' => $request->string('valid_to')->toString()]);
+    }
+
+    #[ApiOperation(summary: 'Give a person a job role from a day on; the one before ends the day before. Refused (422) when a later one is there already, or the role is retired. Needs rates.view_sales as well.', scope: 'rates:write', permission: 'rates.manage', response: ['type' => 'object', 'required' => ['id', 'user_id', 'job_role_id', 'valid_from'], 'properties' => ['id' => ['type' => 'string'], 'user_id' => ['type' => 'string'], 'job_role_id' => ['type' => 'string'], 'valid_from' => ['type' => 'string', 'format' => 'date']]], status: 201, request: ['type' => 'object', 'required' => ['user_id', 'job_role_id', 'valid_from'], 'properties' => ['user_id' => ['type' => 'string'], 'job_role_id' => ['type' => 'string'], 'valid_from' => ['type' => 'string', 'format' => 'date']]], tag: 'rates')]
+    public function assign(Request $request, AuditLog $audit): JsonResponse
+    {
+        $row = RateController::assignRole($request, $audit, $this->currentUser($request));
+
+        return response()->json(['id' => $row->id, 'user_id' => $row->user_id, 'job_role_id' => $row->job_role_id, 'valid_from' => $request->string('valid_from')->toString()], 201);
     }
 
     #[ApiOperation(summary: 'Who works in which job in which project. Time booked there takes the rate of the job. Needs rates.view_sales as well.', scope: 'rates:read', permission: 'rates.manage', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::PROJECT_ROLE]]], tag: 'rates')]

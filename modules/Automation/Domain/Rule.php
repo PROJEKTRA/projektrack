@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $name
  * @property string|null $project_id null for the whole company
  * @property string $owner_id
+ * @property string|null $runs_as_id a service account it runs as; null for its owner (S-2006)
  * @property bool $enabled
  * @property string|null $paused why it was stopped by itself
  * @property string $trigger
@@ -26,7 +27,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonInterface|null $next_run_at
  * @property CarbonInterface|null $created_at
  */
-#[Fillable(['name', 'project_id', 'owner_id', 'enabled', 'paused', 'trigger', 'current_version_id', 'next_run_at'])]
+#[Fillable(['name', 'project_id', 'owner_id', 'runs_as_id', 'enabled', 'paused', 'trigger', 'current_version_id', 'next_run_at'])]
 class Rule extends Model
 {
     use BelongsToTenant, HasUlids;

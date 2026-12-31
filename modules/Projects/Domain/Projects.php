@@ -15,6 +15,8 @@ use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Modules\Projects\Contracts\CustomerHold;
 
 final class Projects
 {
@@ -42,10 +44,11 @@ final class Projects
      * @param  array<string, mixed>  $values
      * @param  array<string, string|null>  $custom  own fields, as ProjectFields::read() returns them
      * @param  list<string>  $kickoff  points of the list of its start; without any the usual ones
+     * @param  bool  $sample  an invented one starts no rule
      */
-    public function create(array $values, User $actor, string $leadRoleId, array $custom = [], ?array $kickoff = null): Project
+    public function create(array $values, User $actor, string $leadRoleId, array $custom = [], ?array $kickoff = null, bool $sample = false): Project
     {
-        return DB::transaction(function () use ($values, $actor, $leadRoleId, $custom, $kickoff): Project {
+        return DB::transaction(function () use ($values, $actor, $leadRoleId, $custom, $kickoff, $sample): Project {
             Tenant::query()->whereKey($this->tenant->id())->lockForUpdate()->first();
             $last = Project::query()->orderByDesc('number')->first()->number ?? 'P-0';
             $project = Project::query()->create([...$values, 'number' => sprintf('P-%05d', (int) substr($last, 2) + 1), 'status' => 'active']);
@@ -56,6 +59,9 @@ final class Projects
             $this->audit->record('projects.project.created', $project, ['number' => $project->number], $actor);
             $this->fields->put($project, $custom, $actor);
             $this->kickoff->begin($project, $kickoff);
+            if (! $sample) {
+                app(ProjectAutomation::class)->raise('created', $project, $actor->id);
+            }
 
             return $project;
         }, 3);
@@ -64,20 +70,39 @@ final class Projects
     /**
      * @param  array<string, mixed>  $values
      * @param  array<string, string|null>  $custom  own fields, as ProjectFields::read() returns them
+     * @param  (callable(Project): void)|null  $recheck  asks once more, with the project locked, whether another currency is allowed
      */
-    public function update(Project $project, array $values, User $actor, array $custom = []): void
+    public function update(Project $project, array $values, User $actor, array $custom = [], ?callable $recheck = null): void
     {
         $project->fill($values);
         $fields = array_keys($project->getDirty());
         if ($fields === [] && $custom === []) {
             return;
         }
-        DB::transaction(function () use ($project, $fields, $custom, $actor): void {
+        if (in_array('company_id', $fields, true)) {
+            foreach (app()->tagged(CustomerHold::TAG) as $hold) {
+                /** @var CustomerHold $hold */
+                $why = $hold->against($project->id, $project->company_id);
+                if ($why !== null) {
+                    throw ValidationException::withMessages(['company_id' => $why]);
+                }
+            }
+        }
+        DB::transaction(function () use ($project, $fields, $custom, $actor, $recheck): void {
+            if ($recheck !== null && in_array('currency', $fields, true)) {
+                // An amount entered meanwhile holds the old currency.
+                $recheck(Project::query()->whereKey($project->id)->lockForUpdate()->firstOrFail());
+            }
             if ($fields !== []) {
                 $project->save();
                 $this->audit->record('projects.project.updated', $project, ['fields' => $fields], $actor);
             }
             $this->fields->put($project, $custom, $actor);
+            if (in_array('status', $fields, true)) {
+                app(ProjectAutomation::class)->raise(match ($project->status) {
+                    'on_hold' => 'held', 'closed' => 'closed', default => 'resumed'
+                }, $project, $actor->id);
+            }
         });
     }
 }

@@ -68,9 +68,10 @@ node -e '
 const fs = require("node:fs");
 const [file, keys] = process.argv.slice(1);
 const commercial = new RegExp(`(^|\\.)(${keys})[.:]`);
+const modules = keys.split("|");
 const api = JSON.parse(fs.readFileSync(file, "utf8"));
 for (const [path, operations] of Object.entries(api.paths)) {
-    if (Object.values(operations).some((o) => [o.operationId, o["x-scope"], o["x-permission"]].some((name) => commercial.test(name ?? "")))) delete api.paths[path];
+    if (Object.values(operations).some((o) => [o.operationId, o["x-scope"], o["x-permission"]].some((name) => commercial.test(name ?? "")) || (o.tags ?? []).some((tag) => modules.includes(tag)))) delete api.paths[path];
 }
 fs.writeFileSync(file, JSON.stringify(api, null, 4) + "\n");
 ' docs/api/openapi.json "${keys}"

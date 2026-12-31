@@ -43,7 +43,7 @@ It checks the signature with the release keys shipped with the running release, 
 
 ## Verify an image before running it
 
-Verify `projektrack-X.Y.Z.image.txt` as above (`sha256sum -c` then names it), and run the image by the digest in that file. An update does both: `./projektrack update <folder>` (`docs/admin/docker.md`).
+Verify `projektrack-X.Y.Z.image.txt` as above (`sha256sum -c` then names it), and run the image by the digest in that file. A first installation and an update do both: `./projektrack install --release <folder>` and `./projektrack update <folder>` (`docs/admin/docker.md`).
 
 ## Release key (maintainers)
 
@@ -75,6 +75,27 @@ Stolen or lost key: sign the next release with the standby key, remove the old p
 The workflow refuses a tag that is not a version, a commit that is not on `main` or fails a test, and a missing SBOM. If a test fails, delete the tag, repair on `main` and tag again. `approve.sh` checks the tag against the reviewed commit, repeats the other checks, and refuses files that the build did not name.
 
 GitHub cannot enforce branch or tag rules on this repository's plan. Anyone with write access can push to `main`, set tags and start builds. What protects existing instances is the key together with the review: nobody can give them an update they accept without a maintainer signing it.
+
+## The list of versions and security notices
+
+Installations show new versions and security notices under **Administration** > **Updates** from one signed file. It is made on the machine of the maintainer after each release, for a security notice also without one, and **at least once a week** in any case: steps 2 and 3 alone, also when nothing changed. An installation counts the age of the list from the day it was signed; when it is older than 14 days, it no longer says that all is well and names the day.
+
+1. Add the release to `deploy/release/versions-source.json`, with its day. `files` is optional: the https address of the folder that holds the ZIP, `SHA256SUMS` and `SHA256SUMS.sig`, without a slash at the end.
+
+   ```
+   { "version": "0.31.1", "day": "2027-02-01", "files": "https://downloads.example.com/0.31.1" }
+   ```
+
+   A security notice has a number, a severity (`low`, `medium`, `high`, `critical`), the first version that is no longer concerned (`before`), optionally the first one that is (`from`), the version that repairs it and a text in English at least:
+
+   ```
+   { "number": "PT-2027-01", "severity": "high", "before": "0.31.1", "fixed_in": "0.31.1", "text": { "en": "...", "bs": "..." } }
+   ```
+
+2. `deploy/release/version-list.sh /path/to/release-signing.pem <output folder>` writes `versions.json` and `versions.json.sig`. The notes come from `resources/release-notes`.
+3. Put both files on the web server, under the address that installations have as `RELEASE_LIST_URL`. Who has no way outside puts them into `storage/releases` by hand.
+
+An installation uses the file only with a signature of a key it trusts, and never one that was made before the one it has seen. `high` and `critical` are critical findings of the system check, and the administrators of the operator get one e-mail.
 
 ## Skipping a release
 

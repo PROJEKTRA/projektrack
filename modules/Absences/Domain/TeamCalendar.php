@@ -33,6 +33,7 @@ final class TeamCalendar
         private readonly ProjectMemberships $memberships,
         private readonly Permissions $permissions,
         private readonly Departments $departments,
+        private readonly HoursOfTeam $hours,
     ) {}
 
     /** @return list<array{id: string, name: string}> active projects whose people the viewer may choose: their own, and those they may open */
@@ -95,13 +96,17 @@ final class TeamCalendar
      * "planned" and "there" of a day are half days of the people shown: who would work, and who does. Who may not know
      * the sort of an absence counts every one as not there, or the number would tell it. Who is away for hours is there.
      *
-     * @return array{more: bool, days: list<Day>, people: list<array{id: string, name: string, off: array<string, string>, absences: array<string, list<array{id: string|null, type: string, half: bool, from_time: string|null, to_time: string|null, minutes: int|null, waiting: bool, deputy: bool}>>}>}
+     * "hours" of the period without and with absences only for the person and who may know the sort of an absence: hours that stay would tell it.
+     *
+     * @return array{more: bool, days: list<Day>, people: list<array{id: string, name: string, off: array<string, string>, hours?: array{full: int, free: int, assumed: bool}, absences: array<string, list<array{id: string|null, type: string, half: bool, from_time: string|null, to_time: string|null, minutes: int|null, waiting: bool, deputy: bool}>>}>}
      */
     public function month(User $viewer, string $month, int $months = 1, ?string $projectId = null, ?string $departmentId = null): array
     {
         $start = CarbonImmutable::parse("{$month}-01", 'UTC');
         [$from, $to] = [$start->toDateString(), $start->addMonths($months - 1)->endOfMonth()->toDateString()];
-        $people = $this->absences->visibleTo($viewer)->when($projectId !== null, fn ($q) => $q->whereIn('id', $this->memberships->membersOf([(string) $projectId])))
+        // Of a project those who were in it then, each on their days (S-2034).
+        $within = $projectId === null ? null : $this->memberships->membersBetween([$projectId], $from, $to);
+        $people = $this->absences->visibleTo($viewer)->when($within !== null, fn ($q) => $q->whereIn('id', array_keys($within ?? [])))
             ->when($departmentId !== null, fn ($q) => $q->where('department_id', $departmentId))->orderBy('name')->orderBy('id')->limit(self::PEOPLE + 1)->get();
         $more = $people->count() > self::PEOPLE;
         $people = $people->take(self::PEOPLE);
@@ -110,57 +115,59 @@ final class TeamCalendar
         $rows = [];
         $away = [];
         $decidesOn = $this->absences->decidesOn($viewer);
+        $gone = [];
         foreach (AbsenceDay::query()->with('request')->whereIn('user_id', $ids)->whereDate('day', '>=', $from)->whereDate('day', '<=', $to)->orderBy('day')->orderBy('id')->get() as $day) {
-            $decides = $viewer->id !== $day->user_id && ($decidesOn === null || in_array($day->user_id, $decidesOn, true));
-            $waiting = $day->request->status === 'requested';
+            [$id, $request] = [$day->user_id, $day->request];
+            $decides = $viewer->id !== $id && ($decidesOn === null || in_array($id, $decidesOn, true));
+            $status = $request->status;
+            $waiting = $status === 'requested';
             // A request nobody decided on yet is between the person and who decides.
-            if ($waiting && $viewer->id !== $day->user_id && ! $decides) {
+            if ($waiting && $viewer->id !== $id && ! $decides) {
                 continue;
             }
-            [$date, $type] = [$day->day->toDateString(), $this->absences->typeFor($viewer, $day->request, $decides)];
-            $rows[$day->user_id][$date][] = ['id' => $decides ? $day->request_id : null, 'type' => $type, 'half' => $day->halves === 1, 'from_time' => $day->request->from_time, 'to_time' => $day->request->to_time, 'minutes' => $day->minutes, 'waiting' => $waiting, 'deputy' => $decides && $this->absences->hasDeputy($day->request)];
+            [$date, $type] = [$day->day->toDateString(), $this->absences->typeFor($viewer, $request, $decides)];
+            $rows[$id][$date][] = ['id' => $decides ? $day->request_id : null, 'type' => $type, 'half' => $day->halves === 1, 'from_time' => $request->from_time, 'to_time' => $request->to_time, 'minutes' => $day->minutes, 'waiting' => $waiting, 'deputy' => $decides && $this->absences->hasDeputy($request)];
             if (! $waiting && ! (AbsenceRequest::TYPES[$type]['works'] ?? false)) {
-                $away[$day->user_id][$date] = min(2, ($away[$day->user_id][$date] ?? 0) + $day->halves);
+                $away[$id][$date] = min(2, ($away[$id][$date] ?? 0) + $day->halves);
             }
+            // For who may not know the sort, $type does not tell whether the person works.
+            if ($status === 'approved' && ! AbsenceRequest::TYPES[$request->type]['works']) {
+                $gone[$id][$date][] = $day;
+            }
+        }
+
+        $reasons = $this->permissions->allows($viewer, 'absences.view_reasons');
+        $work = $this->hours->of($people, $from, $to, $off, $gone, $viewer);
+        foreach ($within === null ? [] : $work as $id => $dates) {
+            $work[$id] = array_filter($dates, fn (string $date): bool => HoursOfTeam::counts($within, $id, $date), ARRAY_FILTER_USE_KEY);
         }
 
         return [
             // More people than the page shows.
             'more' => $more,
-            'days' => $this->days($ids, WorkCalendar::dates($from, $to), $off, $away),
-            'people' => array_values($people->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name, 'off' => $off[$u->id], 'absences' => $rows[$u->id] ?? []])->all()),
+            'days' => self::days(WorkCalendar::dates($from, $to), $work, $away),
+            'people' => array_values($people->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name, 'off' => $off[$u->id], 'absences' => $rows[$u->id] ?? [],
+                ...($reasons || $u->id === $viewer->id ? ['hours' => ['full' => array_sum(array_column($work[$u->id] ?? [], 'full')), 'free' => array_sum(array_column($work[$u->id] ?? [], 'free')), 'assumed' => in_array(true, array_column($work[$u->id] ?? [], 'assumed'), true)]] : []),
+            ])->all()),
         ];
     }
 
     /**
-     * @param  list<string>  $ids
      * @param  list<string>  $dates
-     * @param  array<string, array<string, string>>  $off
+     * @param  array<string, array<string, mixed>>  $work  the days each person works
      * @param  array<string, array<string, int>>  $away  half days by person and day
      * @return list<Day>
      */
-    private function days(array $ids, array $dates, array $off, array $away): array
+    private static function days(array $dates, array $work, array $away): array
     {
-        $days = [];
-        foreach ($dates as $date) {
-            $day = CarbonImmutable::parse($date, 'UTC');
-            $days[] = ['date' => $date, 'weekend' => $day->isWeekend(), 'planned' => 0, 'there' => 0, 'of' => $day->dayOfWeekIso - 1];
-        }
-        foreach ($this->calendar->timesOf($ids) as $id => $times) {
-            // The last one that began counts; without any, Monday to Friday.
-            $times = array_map(fn (WorkingTime $t): array => [$t->valid_from->toDateString(), $t->minutes], $times);
-            $week = null;
-            foreach ($days as $i => $day) {
-                while ($times !== [] && $times[0][0] <= $day['date']) {
-                    $week = array_shift($times)[1];
-                }
-                if (! isset($off[$id][$day['date']]) && ($week === null ? ! $day['weekend'] : ($week[$day['of']] ?? 0) > 0)) {
-                    $days[$i]['planned'] += 2;
-                    $days[$i]['there'] += 2 - ($away[$id][$day['date']] ?? 0);
-                }
+        $planned = $there = array_fill_keys($dates, 0);
+        foreach ($work as $id => $days) {
+            foreach (array_keys($days) as $date) {
+                $planned[$date] = ($planned[$date] ?? 0) + 2;
+                $there[$date] = ($there[$date] ?? 0) + 2 - ($away[$id][$date] ?? 0);
             }
         }
 
-        return array_map(fn (array $d): array => ['date' => $d['date'], 'weekend' => $d['weekend'], 'planned' => $d['planned'], 'there' => $d['there']], $days);
+        return array_map(fn (string $date): array => ['date' => $date, 'weekend' => WorkCalendar::isWeekend($date), 'planned' => $planned[$date] ?? 0, 'there' => $there[$date] ?? 0], $dates);
     }
 }

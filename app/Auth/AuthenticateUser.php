@@ -43,8 +43,16 @@ final class AuthenticateUser
         }
         $valid = Hash::check($password, $user !== null ? $user->password : $this->dummyHash());
 
-        // A deactivated user (BL-033) gets the same answer as a wrong password.
-        if (! $valid || $user === null || $user->deactivated_at !== null) {
+        // A deactivated user (BL-033) and a technical account (S-1990) get the same answer as a wrong password.
+        if (! $valid || $user === null || ! $user->canSignIn()) {
+            return null;
+        }
+
+        // From elsewhere: the same answer; only the audit log says why (S-1883).
+        if (! app(AllowedNetworks::class)->admits($user, $request)) {
+            // The form of the sign-in has attributes of its own: the audit log reads those of the request.
+            request()->attributes->set(AllowedNetworks::REFUSED, $user->id);
+
             return null;
         }
 

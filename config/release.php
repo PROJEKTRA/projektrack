@@ -26,4 +26,12 @@ return [
         fn (string $line): bool => $line !== '' && ! str_starts_with($line, '#'),
     )),
 
+    // Address (https) of the signed list of versions and security notices
+    // (S-1876); its signature lies beside it as "<address>.sig". Empty: nothing
+    // is asked, and the two files are put into storage/releases by hand.
+    'list_url' => env('RELEASE_LIST_URL', ''),
+
+    // "docker" is set by the Docker stack, which updates itself with a command.
+    'stack' => env('PROJEKTRACK_STACK', ''),
+
 ];

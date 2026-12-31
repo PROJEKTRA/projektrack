@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Api\ApiTokens;
 use App\Auth\Confirmation;
 use App\Auth\Oidc\IdentityProvider;
 use App\Auth\TwoFactor\RecoveryCodes;
@@ -17,6 +18,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Support\PublicAddress;
+use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Routing\Route as RouteDefinition;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
@@ -186,6 +188,12 @@ describe('sensitive actions', function () {
         expect(User::query()->whereKey($other->id)->exists())->toBeTrue();
     });
 
+    it('does not start an update with the password given for the key of the backups', function () {
+        $this->post('/admin/updates/key')->assertRedirect(route('password.confirm'));
+        confirmAsPerson();
+        $this->post('/admin/updates/start', ['to' => '99.0.0'])->assertRedirect(route('password.confirm'));
+    });
+
     it('gives the ticket for five minutes only', function () {
         $this->post('/admin/users', inviteInput())->assertRedirect(route('password.confirm'));
         confirmAsPerson();
@@ -285,10 +293,18 @@ describe('the bank account of the company', function () {
         expect(app(Settings::class)->get('invoices.contact_name'))->toBe('Test Contact');
     });
 
-    it('has no route of the API that writes settings', function () {
-        $writing = collect(Route::getRoutes()->getRoutes())->filter(fn (RouteDefinition $route): bool => str_starts_with($route->uri(), 'api/v1/settings') && array_diff($route->methods(), ['GET', 'HEAD']) !== []);
+    // Since S-1870 the API writes settings, but never the ones the page asks a confirmation for (SetupApiTest has all of them).
+    it('is not changed by the API, and no app writes settings', function () {
+        $writing = collect(Route::getRoutes()->getRoutes())->filter(fn (RouteDefinition $route): bool => str_starts_with($route->uri(), 'api/v1/settings') && array_diff($route->methods(), ['GET', 'HEAD']) !== [])->values();
+        expect($writing->map(fn (RouteDefinition $route): string => (string) $route->getName())->all())->toBe(['api.v1.settings.update'])
+            ->and(GuardApiRequest::needsPerson($writing[0]))->toBeTrue();
 
-        expect($writing->all())->toBe([]);
+        $before = app(Settings::class)->get('invoices.iban');
+        $secret = app(ApiTokens::class)->create($this->admin, 't', ['core:admin'], 30)['secret'];
+        app('auth')->forgetGuards();
+        $this->withToken($secret)->putJson('/api/v1/settings/invoices', ['iban' => 'DE02 1203 0000 0000 2020 51'])->assertUnprocessable()->assertJsonValidationErrors('iban');
+        app()->forgetScopedInstances();
+        expect(app(Settings::class)->get('invoices.iban'))->toBe($before);
     });
 });
 
@@ -414,23 +430,27 @@ it('marks exactly these routes as sensitive, and no route of the API', function 
     $expected = [
         'admin.addresses.primary',
         'admin.data_reset.preview', 'admin.data_reset.show',
+        'admin.departments.destroy', 'admin.departments.store', 'admin.departments.update',
         'admin.integrations.apps.destroy', 'admin.integrations.apps.store', 'admin.integrations.chat.destroy', 'admin.integrations.chat.store',
         'admin.integrations.providers.destroy', 'admin.integrations.providers.store',
         'admin.integrations.webhooks.destroy', 'admin.integrations.webhooks.store', 'admin.integrations.webhooks.update', 'admin.outside_people.remove',
         'admin.project_roles.update', 'admin.roles.destroy', 'admin.roles.store', 'admin.roles.update',
         'admin.settings.update',
-        'admin.users.anonymize', 'admin.users.deactivate', 'admin.users.destroy', 'admin.users.invite', 'admin.users.list', 'admin.users.password_link', 'admin.users.reactivate',
+        'admin.sign_in_networks.update', 'admin.updates.confirm', 'admin.updates.key', 'admin.updates.look', 'admin.updates.start',
+        'admin.users.anonymize', 'admin.users.days', 'admin.users.deactivate', 'admin.users.destroy', 'admin.users.invite', 'admin.users.list', 'admin.users.password_link', 'admin.users.reactivate',
         'admin.users.set_password', 'admin.users.store', 'admin.users.unlock', 'admin.users.update',
         'ai.providers.destroy', 'ai.providers.store', 'ai.providers.update', 'ai.update', 'ai.uses.update',
         'api-tokens.store',
+        'automation.runs_as',
         'crm.companies.prospect.destroy',
         'expenses.payee.forget', 'expenses.payee.save',
         'invoices.cancel', 'invoices.confirm', 'invoices.correct', 'invoices.credit', 'invoices.design.qr.store', 'invoices.finalize', 'invoices.fiscal',
         'passkeys.start',
         'sso.connect',
+        'timesheets.privacy.update', 'timesheets.utilization.aim',
         'users.two-factor.reset',
         // The source of the Community edition has none of these.
-        ...(is_dir(base_path('ee/modules')) ? ['automation_pro.connections.destroy', 'automation_pro.connections.store', 'einvoice_inbound.mailbox.remove', 'einvoice_inbound.mailbox.save'] : []),
+        ...(is_dir(base_path('ee/modules')) ? ['automation_pro.accounts.destroy', 'automation_pro.accounts.store', 'automation_pro.accounts.update', 'automation_pro.connections.destroy', 'automation_pro.connections.store', 'einvoice_inbound.mailbox.remove', 'einvoice_inbound.mailbox.save', 'service_desk.mailboxes.destroy', 'service_desk.mailboxes.store', 'service_desk.mailboxes.test', 'service_desk.mailboxes.update'] : []),
     ];
     sort($expected);
 
@@ -443,15 +463,38 @@ it('closes to apps what asks for a confirmation on its page', function (string $
     expect($route)->not->toBeNull()->and(GuardApiRequest::needsPerson($route))->toBe($needsPerson);
 })->with([
     ['api.v1.invoices.finalize', true],
-    ...(is_dir(__DIR__.'/../../../ee/modules') ? [['api.v1.automation_pro.connections.store', true], ['api.v1.automation_pro.connections.destroy', true]] : []),
+    ...(is_dir(__DIR__.'/../../../ee/modules') ? [['api.v1.automation_pro.connections.store', true], ['api.v1.automation_pro.connections.destroy', true], ['api.v1.automation_pro.accounts.store', true], ['api.v1.automation_pro.accounts.update', true], ['api.v1.automation_pro.accounts.destroy', true]] : []),
+    ['api.v1.automation.runs_as', true],
     ['api.v1.crm.companies.prospect.destroy', true],
     // Pages of the administration (0.24): the data of people, modules, addresses and connections stay with a person.
     ['api.v1.users.data', true], ['api.v1.users.anonymize', true], ['api.v1.outside_people.data', true], ['api.v1.outside_people.remove', true],
     ['api.v1.modules.enable', true], ['api.v1.addresses.store', true], ['api.v1.connections.apps.store', true], ['api.v1.connections.webhooks.store', true], ['api.v1.connections.chat.set', true],
     // The rule every approval bills by is set on the page of the settings (S-1836); the one of a customer on its page, without a confirmation.
     ['api.v1.projects.rounding.update', true], ['api.v1.projects.rounding.client.update', false],
+    // Who sees figures of people, and what they should reach (S-2036, S-2037).
+    ['api.v1.timesheets.privacy.update', true], ['api.v1.timesheets.utilization.aim', true],
     ['api.v1.audit.index', false], ['api.v1.external_sharing.revoke', false],
 ]);
+
+it('lets no page change a setting of the company without the password, only these', function () {
+    // A setting with a page of its own must not be a weaker door than the page of all settings: a new route lands here.
+    $open = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn (RouteDefinition $r): bool => array_diff($r->methods(), ['GET', 'HEAD']) !== [] && ! str_starts_with((string) $r->getName(), 'api.')
+            && in_array('permission:core.settings.manage', $r->gatherMiddleware(), true) && ! in_array(RequirePassword::class, $r->gatherMiddleware(), true))
+        ->map(fn (RouteDefinition $r): string => (string) $r->getName())->sort()->values()->all();
+    expect($open)->toBe([
+        // Takes a link back, nothing more is shared.
+        'admin.external_sharing.revoke', 'admin.external_sharing.revoke_all',
+        // Whoever may see the figures goes on with what somebody who left has built (S-2049, S-1924).
+        ...(is_dir(base_path('ee/modules')) ? ['controlling.dashboards.remove_left', 'controlling.dashboards.take_over', 'controlling.schedules.take_over'] : []),
+        'dashboard.steps.skip', 'dashboard.steps.undo',
+        // Only shows how an invoice would look.
+        'invoices.live_sample',
+        // The rules for the light of projects change no figure (S-1921).
+        'projects.categories.update', 'projects.fields.update', 'projects.health_rules.update',
+        'setup.samples.destroy', 'setup.samples.store',
+    ]);
+});
 
 it('lets apps use only these routes of the administration and of data protection', function () {
     // A new route lands here: decide whether an app may use it (0.24).
@@ -460,11 +503,17 @@ it('lets apps use only these routes of the administration and of data protection
         ->map(fn (RouteDefinition $r): string => (string) $r->getName())->sort()->values()->all();
     expect($open)->toBe([
         'api.v1.audit.export', 'api.v1.audit.index', 'api.v1.audit.verify',
+        // Look and languages (S-1870) and the system check (S-1871): their pages ask no confirmation.
+        'api.v1.brand.edit', 'api.v1.brand.icon.destroy', 'api.v1.brand.icon.store', 'api.v1.brand.logo.destroy', 'api.v1.brand.logo.store', 'api.v1.brand.update',
+        ...(is_dir(base_path('ee/modules')) ? ['api.v1.controlling.dashboards.left', 'api.v1.controlling.dashboards.remove_left', 'api.v1.controlling.dashboards.take_over', 'api.v1.controlling.schedules.take_over'] : []),
+        'api.v1.doctor.index', 'api.v1.doctor.mail', 'api.v1.doctor.store',
         'api.v1.external_sharing.index', 'api.v1.external_sharing.revoke', 'api.v1.external_sharing.revoke_all',
         'api.v1.getting_started.skip', 'api.v1.getting_started.undo',
+        'api.v1.languages.export', 'api.v1.languages.import', 'api.v1.languages.index', 'api.v1.languages.store', 'api.v1.languages.update',
         // The list of service categories (S-1829): the page asks no confirmation either.
-        'api.v1.projects.categories.update', 'api.v1.projects.fields.update',
+        'api.v1.projects.categories.update', 'api.v1.projects.fields.update', 'api.v1.projects.health_rules.update',
         // Removes only what the program made itself and nothing of the company hangs on (S-1798); the page asks no confirmation either.
         'api.v1.samples.destroy', 'api.v1.samples.show', 'api.v1.samples.store', 'api.v1.settings.show',
+        'api.v1.strings.destroy', 'api.v1.strings.index', 'api.v1.strings.update',
     ]);
 });

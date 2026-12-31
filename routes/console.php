@@ -25,6 +25,7 @@ use App\Files\OrphanBlobs;
 use App\Files\Rescan;
 use App\I18n\Locales;
 use App\I18n\StringCatalog;
+use App\Installation\InstallerState;
 use App\Integrations\OauthGrant;
 use App\Integrations\Webhooks;
 use App\Licensing\InstanceId;
@@ -46,6 +47,8 @@ use App\Tenancy\Addresses;
 use App\Tenancy\TenantContext;
 use App\Tenancy\TenantResolver;
 use App\Tenancy\TenantScope;
+use App\Update\ReleaseCheck;
+use App\Update\VersionList;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -650,6 +653,14 @@ Artisan::command('projektrack:license:show', function (InstanceLicense $licenses
 Schedule::command('projektrack:doctor')->dailyAt('04:30')->withoutOverlapping(10);
 Schedule::command('projektrack:doctor --requested')->everyMinute()->withoutOverlapping(10);
 
+// S-1878: the snapshot of an update and the version before are deleted after a day.
+Schedule::command('projektrack:update:confirm --old')->hourly()->withoutOverlapping(10);
+
+// S-1876: the list of versions; asked for outside only where that is switched on, read from the folder in any case.
+Schedule::command('projektrack:update:look')->dailyAt('04:20')->withoutOverlapping(10);
+Schedule::command('projektrack:update:check --requested')->everyMinute()->withoutOverlapping(20)->when(fn (): bool => Cache::has(ReleaseCheck::REQUESTED_KEY));
+Schedule::command('projektrack:update:look --requested')->everyMinute()->withoutOverlapping(10)->when(fn (): bool => Cache::has(VersionList::REQUESTED_KEY));
+
 // S-0974: the license is validated anew and the clock watched; problems are logged as critical.
 Schedule::call(function (InstanceLicense $licenses): void {
     try {
@@ -667,6 +678,10 @@ Schedule::call(function (InstanceLicense $licenses): void {
 // Plain hosting (S-0925): no worker runs, so the one cron entry drains the queue.
 Schedule::command('queue:work database --stop-when-empty --max-time=50 --tries=3')
     ->everyMinute()->withoutOverlapping(5)->when(fn (): bool => config('queue.default') === 'database');
+
+// S-1875: the installer says when the line for cron has run. Each job is a process of its own, so it says too when PHP may start none.
+Schedule::call(fn (InstallerState $state): bool => $state->set(['scheduler' => function_exists('proc_open') ? 'ran' : 'blocked']))
+    ->name('installer')->everyMinute()->when(fn (InstallerState $state): bool => $state->exists() && $state->get('scheduler') !== 'ran');
 
 // Security baseline 8.2: weekly verification; failures are logged as critical.
 Schedule::command('projektrack:audit:verify')->weekly()->sundays()->at('03:00');

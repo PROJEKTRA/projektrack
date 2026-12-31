@@ -8,6 +8,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Audit\AuditLog;
+use App\Auth\AllowedNetworks;
 use App\Auth\Oidc\Identities;
 use App\Auth\Oidc\IdentityProvider;
 use App\Auth\Oidc\OidcClient;
@@ -53,7 +54,7 @@ class SsoController extends Controller
         return to_route('settings.apps');
     }
 
-    public function callback(Request $request, string $provider, OidcClient $client, Identities $identities, AuditLog $audit): RedirectResponse
+    public function callback(Request $request, string $provider, OidcClient $client, Identities $identities, AuditLog $audit, AllowedNetworks $networks): RedirectResponse
     {
         $attempt = $request->session()->pull(self::KEY);
         $user = $request->user();
@@ -80,6 +81,11 @@ class SsoController extends Controller
             $found = $identities->find($provider, $identity);
             if ($found === null) {
                 $audit->record('sso.refused', $provider, ['reason' => 'nobody']);
+
+                return $this->refuse($request, $back, 'core:sso.nobody');
+            }
+            if (! $networks->admits($found, $request)) {
+                $audit->record('sso.refused', $found, ['reason' => 'address']);
 
                 return $this->refuse($request, $back, 'core:sso.nobody');
             }

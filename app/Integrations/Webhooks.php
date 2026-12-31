@@ -11,16 +11,20 @@ use App\Audit\AuditLog;
 use App\Automation\Automations;
 use App\Automation\Happened;
 use App\Models\User;
+use App\Modules\TenantModules;
 use App\Support\PublicAddress;
 use App\Tenancy\TenantContext;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
  * Signed calls to other systems when something happens (PRD-INT-02). A call
- * says what happened to which item, never what is in it: the receiver asks the
- * API with its own rights. The signature is the HMAC-SHA256 of "<time>.<body>".
+ * says what happened to which item and not what is in it: the receiver asks the
+ * API with its own rights. Only an answer to a customer carries its text, which has
+ * left the company already (S-1991). The signature is the HMAC-SHA256 of "<time>.<body>".
  */
 final class Webhooks
 {
@@ -37,8 +41,14 @@ final class Webhooks
     public function events(): array
     {
         $found = [];
+        $own = self::own();
+        foreach ($own as $source) {
+            foreach ($source->events() as $key => $label) {
+                $found[] = ['value' => $key, 'text' => __($label)];
+            }
+        }
         foreach ($this->automations->sources() as $module => $source) {
-            if (in_array($module, ['automation', 'automation_pro'], true)) {
+            if (isset($own[$module]) || in_array($module, ['automation', 'automation_pro'], true)) {
                 continue;
             }
             foreach ($source->triggers() as $trigger) {
@@ -90,11 +100,12 @@ final class Webhooks
 
     public function happened(Happened $happened): void
     {
-        $listening = Webhook::query()->where('active', true)->get()->filter(fn (Webhook $w): bool => in_array($happened->trigger, $w->events, true));
-        if ($listening->isEmpty()) {
+        $module = explode('.', $happened->trigger)[0];
+        $listening = $this->listening($happened->trigger);
+        if ($listening->isEmpty() || isset(self::own()[$module])) {
             return;
         }
-        $source = $this->automations->source(explode('.', $happened->trigger)[0]);
+        $source = $this->automations->source($module);
         $data = [
             'item' => $happened->itemId === null ? null : ['id' => $happened->itemId, 'url' => $source?->link($happened->itemId)],
             'project' => $happened->projectId,
@@ -103,6 +114,35 @@ final class Webhooks
         ];
         foreach ($listening as $webhook) {
             $this->queue($webhook, $happened->trigger, $data);
+        }
+    }
+
+    /**
+     * An event of a module that says itself what is sent.
+     *
+     * @param  array{item: array{id: string, url: string|null}|null, project: string|null, actor: string|null, details: array<string, string>}  $data
+     */
+    public function tell(string $event, array $data): void
+    {
+        foreach ($this->listening($event) as $webhook) {
+            $this->queue($webhook, $event, $data);
+        }
+    }
+
+    /** Calls of an event that name this in their body are kept no longer, and not made if they still wait. */
+    public function forget(string $event, string $id): void
+    {
+        // The database cannot search in what is kept encrypted.
+        foreach (WebhookCall::query()->where('event', $event)->lazyById(200) as $call) {
+            try {
+                $names = str_contains($call->body, "\"{$id}\"");
+            } catch (DecryptException) {
+                // No key opens it any more: it can never be made, and may hold the text.
+                $names = true;
+            }
+            if ($names) {
+                $call->delete();
+            }
         }
     }
 
@@ -144,6 +184,25 @@ final class Webhooks
         $deleted = WebhookCall::query()->where('created_at', '<', now()->subDays(self::KEEP_DAYS))->delete();
 
         return is_int($deleted) ? $deleted : 0;
+    }
+
+    /** @return Collection<int, Webhook> */
+    private function listening(string $event): Collection
+    {
+        return Webhook::query()->where('active', true)->get()->filter(fn (Webhook $w): bool => in_array($event, $w->events, true));
+    }
+
+    /** @return array<string, WebhookEvents> by module, of those that are on */
+    private static function own(): array
+    {
+        $found = [];
+        foreach (app()->tagged(WebhookEvents::TAG) as $source) {
+            if ($source instanceof WebhookEvents && app(TenantModules::class)->isEnabled($source->module())) {
+                $found[$source->module()] = $source;
+            }
+        }
+
+        return $found;
     }
 
     /** @param  array<string, mixed>  $data */

@@ -10,6 +10,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\I18n\LanguageChangeRefused;
 use App\I18n\TenantLanguages;
+use App\Models\TenantLanguage;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,6 +41,15 @@ class LanguageController extends Controller
     /** Copy a language into a new language of the tenant. */
     public function store(Request $request, TenantLanguages $languages): RedirectResponse
     {
+        $language = self::copied($request, $languages, $this->currentUser($request));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:languages.copied', ['name' => $language->name ?? $language->locale])]);
+
+        return to_route('admin.languages.index');
+    }
+
+    public static function copied(Request $request, TenantLanguages $languages, User $user): TenantLanguage
+    {
         $request->validate([
             'from' => ['required', 'string', 'max:16'],
             'locale' => ['required', 'string', 'max:16'],
@@ -46,26 +57,19 @@ class LanguageController extends Controller
             'direction' => ['required', Rule::in(['ltr', 'rtl'])],
         ]);
 
-        $language = $this->refusalsAsErrors(fn () => $languages->copy(
+        return self::refusalsAsErrors(fn () => $languages->copy(
             $request->string('from')->toString(),
             $request->string('locale')->toString(),
             $request->string('name')->toString(),
             $request->string('direction')->toString(),
-            $this->currentUser($request),
+            $user,
         ));
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:languages.copied', ['name' => $language->name ?? $language->locale])]);
-
-        return to_route('admin.languages.index');
     }
 
     /** Activate or deactivate a language for the tenant's users. */
     public function update(Request $request, TenantLanguages $languages, string $locale): RedirectResponse
     {
-        $request->validate(['active' => ['required', 'boolean']]);
-        $active = $request->boolean('active');
-
-        $this->refusalsAsErrors(fn () => $languages->setActive($locale, $active, $this->currentUser($request)));
+        $active = self::offered($request, $languages, $locale, $this->currentUser($request));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __($active ? 'core:languages.activated' : 'core:languages.deactivated', [
             'name' => $languages->label($locale),
@@ -74,10 +78,20 @@ class LanguageController extends Controller
         return to_route('admin.languages.index');
     }
 
+    /** @return bool whether it is offered now */
+    public static function offered(Request $request, TenantLanguages $languages, string $locale, User $user): bool
+    {
+        $request->validate(['active' => ['required', 'boolean']]);
+        $active = $request->boolean('active');
+        self::refusalsAsErrors(fn () => $languages->setActive($locale, $active, $user));
+
+        return $active;
+    }
+
     /** Download the language's strings as JSON for translation. */
     public function export(TenantLanguages $languages, string $locale): JsonResponse
     {
-        $export = $this->refusalsAsErrors(fn () => $languages->export($locale));
+        $export = self::refusalsAsErrors(fn () => $languages->export($locale));
 
         return response()
             ->json($export, 200, [], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
@@ -87,6 +101,16 @@ class LanguageController extends Controller
 
     /** Upload translated strings into one of the tenant's own languages. */
     public function import(Request $request, TenantLanguages $languages, string $locale): RedirectResponse
+    {
+        $count = self::imported($request, $languages, $locale, $this->currentUser($request));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:languages.imported', ['count' => $count])]);
+
+        return to_route('admin.languages.index');
+    }
+
+    /** @return int how many strings were taken */
+    public static function imported(Request $request, TenantLanguages $languages, string $locale, User $user): int
     {
         $request->validate([
             'file' => ['required', 'file', 'max:'.self::MAX_IMPORT_KB, 'mimetypes:application/json,text/plain'],
@@ -104,11 +128,7 @@ class LanguageController extends Controller
             ? $data['messages']
             : $data;
 
-        $count = $this->refusalsAsErrors(fn () => $languages->import($locale, $messages, $this->currentUser($request)));
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:languages.imported', ['count' => $count])]);
-
-        return to_route('admin.languages.index');
+        return self::refusalsAsErrors(fn () => $languages->import($locale, $messages, $user));
     }
 
     /**
@@ -117,7 +137,7 @@ class LanguageController extends Controller
      * @param  callable(): T  $action
      * @return T
      */
-    private function refusalsAsErrors(callable $action): mixed
+    public static function refusalsAsErrors(callable $action): mixed
     {
         try {
             return $action();

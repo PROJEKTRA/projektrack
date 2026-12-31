@@ -7,6 +7,11 @@
 # the secrets it needs. Two networks: "frontend" (proxy, and the services that
 # send mail) and the internal "backend" without internet access (database,
 # cache). The proxy cannot reach the database. Guide: docs/admin/docker.md.
+#
+# Every service has limits for memory, processors and processes, so one that fails does not take the others with it;
+# each has a value here, and .env can name another (S-1949). They are upper limits, not what a service needs.
+# Every image is named with its digest, so a repaired one comes with the next release: copy these files with each one.
+# The weekly audit (audit.yml) tells which one has to be renewed.
 
 name: ${COMPOSE_PROJECT_NAME:-projektrack}
 
@@ -25,6 +30,10 @@ x-app: &app
     - no-new-privileges:true
   cap_drop:
     - ALL
+  # Worker, scheduler, migrations, backup, restore and snapshot, each of them; the web application has its own.
+  mem_limit: ${JOB_MEMORY:-512m}
+  cpus: ${JOB_CPUS:-1}
+  pids_limit: ${JOB_PIDS:-200}
   restart: unless-stopped
   networks:
     - frontend
@@ -39,6 +48,7 @@ x-app-env: &app-env
   APP_ENV: production
   APP_DEBUG: 'false'
   APP_KEY: ${APP_KEY:?APP_KEY is not set}
+  APP_PREVIOUS_KEYS: ${APP_PREVIOUS_KEYS:-}
   APP_URL: https://${PROJEKTRACK_DOMAIN:?PROJEKTRACK_DOMAIN is not set}
   APP_LOCALE: ${APP_LOCALE:-bs}
   I18N_LOCALES: ${I18N_LOCALES:-bs,en,de}
@@ -61,8 +71,12 @@ x-app-env: &app-env
   QUEUE_CONNECTION: redis
   SESSION_DRIVER: database
   TRUSTED_PROXIES: ${PROXY_IP:?PROXY_IP is not set}
+  # No visitor has an address of these networks: who comes with one was handed on by a gateway (S-1950). With IPv6 the
+  # gateway has one of fc00::/7. A company whose people come with such addresses names the networks itself in .env.
+  PROXY_NETWORKS: ${PROXY_NETWORKS:-${PROJEKTRACK_SUBNET},fc00::/7}
   HEALTH_ALLOWED_IPS: ${HEALTH_ALLOWED_IPS:-127.0.0.1}
   SECURITY_CONTACT: ${SECURITY_CONTACT:-}
+  SIGN_IN_ADDRESSES: ${SIGN_IN_ADDRESSES:-on}
   CERTIFICATE_KEY: ${CERTIFICATE_KEY:-}
   SIGNUP_DOMAIN: ${SIGNUP_DOMAIN:-}
   SIGNUP_PEOPLE: ${SIGNUP_PEOPLE:-3}
@@ -70,6 +84,9 @@ x-app-env: &app-env
   SIGNUP_TERMS_URL: ${SIGNUP_TERMS_URL:-}
   SIGNUP_PROCESSING_URL: ${SIGNUP_PROCESSING_URL:-}
   DOCTOR_OPERATOR_TENANT: ${DOCTOR_OPERATOR_TENANT:-}
+  # Admin > Updates names the command of this stack (S-1876).
+  PROJEKTRACK_STACK: docker
+  RELEASE_LIST_URL: ${RELEASE_LIST_URL:-}
   MAIL_MAILER: ${MAIL_MAILER:-smtp}
   MAIL_SCHEME: ${MAIL_SCHEME:-smtps}
   MAIL_HOST: ${MAIL_HOST:-}
@@ -88,7 +105,7 @@ x-app-env: &app-env
 
 services:
   proxy:
-    image: ${CADDY_IMAGE:-caddy:2-alpine}
+    image: ${CADDY_IMAGE:-caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0}
     restart: unless-stopped
     ports:
       - '80:80'
@@ -113,6 +130,9 @@ services:
       - ALL
     cap_add:
       - NET_BIND_SERVICE
+    mem_limit: ${PROXY_MEMORY:-256m}
+    cpus: ${PROXY_CPUS:-1}
+    pids_limit: ${PROXY_PIDS:-200}
     networks:
       frontend:
         ipv4_address: ${PROXY_IP}
@@ -124,6 +144,9 @@ services:
   app:
     <<: *app
     command: ['web']
+    mem_limit: ${APP_MEMORY:-1536m}
+    cpus: ${APP_CPUS:-2}
+    pids_limit: ${APP_PIDS:-300}
     networks:
       - frontend
       - backend
@@ -285,7 +308,7 @@ services:
   # Its own network: only the web application, the worker and the scheduler reach it, nothing is published. It downloads the
   # signatures itself, which is the one call to the outside this service makes. Needs 4 GB of RAM.
   clamav:
-    image: ${CLAMAV_IMAGE:-clamav/clamav:1.4_base}
+    image: ${CLAMAV_IMAGE:-clamav/clamav:1.4_base@sha256:6a9f4d117ac4a9714276effa0ef72e9569c70960c3c97a290d891832f02685c7}
     profiles: ['scan']
     restart: unless-stopped
     environment:
@@ -295,13 +318,27 @@ services:
       - ./clamd.conf:/etc/clamav/clamd.conf:ro
     security_opt:
       - no-new-privileges:true
-    # clamd.conf says "User clamav": only the three capabilities a start as root needs to hand over to that user.
+    # clamd.conf says "User clamav": only what a start as root needs to hand over to that user. Without DAC_OVERRIDE
+    # the updater cannot open its log and ends, so the signatures stay as old as the first start.
     cap_drop:
       - ALL
     cap_add:
       - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
       - SETGID
       - SETUID
+    # That of the image asks "localhost", which can be ::1, where clamd does not listen.
+    healthcheck:
+      test: ['CMD-SHELL', '[ "$$(echo PING | nc 127.0.0.1 3310)" = PONG ]']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 360s
+    # A new set of signatures is loaded beside the old one.
+    mem_limit: ${CLAMAV_MEMORY:-4g}
+    cpus: ${CLAMAV_CPUS:-1}
+    pids_limit: ${CLAMAV_PIDS:-200}
     networks:
       - scan
     logging: *logging
@@ -309,7 +346,7 @@ services:
   # The KoSIT validator (S-1838), profile "einvoice": program and rules from ./validator, see docs/admin/docker.md.
   # Only on the internal network, because it asks for no password.
   validator:
-    image: ${VALIDATOR_IMAGE:-eclipse-temurin:21-jre-alpine}
+    image: ${VALIDATOR_IMAGE:-eclipse-temurin:21-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70}
     profiles: ['einvoice']
     restart: unless-stopped
     user: '10001:10001'
@@ -320,17 +357,29 @@ services:
     command: ['java', '-jar', 'validator.jar', '-s', 'rules/scenarios.xml', '-r', 'rules', '-D', '-H', '0.0.0.0', '-P', '8081', '--disable-gui']
     volumes:
       - ./validator:/validator:ro
+    environment:
+      # Java takes a quarter of the limit without it.
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
     security_opt:
       - no-new-privileges:true
     cap_drop:
       - ALL
+    mem_limit: ${VALIDATOR_MEMORY:-1g}
+    cpus: ${VALIDATOR_CPUS:-1}
+    pids_limit: ${VALIDATOR_PIDS:-200}
     networks:
       - backend
     logging: *logging
 
   db:
-    image: ${MARIADB_IMAGE:-mariadb:11.4}
+    image: ${MARIADB_IMAGE:-mariadb:11.4@sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0}
     restart: unless-stopped
+    # Not started as root, so it needs no right to change owners or users: it has none at all. It writes to its data,
+    # to its folder for temporary files (on disk, they can be large) and to that of its socket.
+    user: mysql
+    read_only: true
+    tmpfs:
+      - /run/mysqld:mode=1777
     environment:
       MARIADB_RANDOM_ROOT_PASSWORD: '1'
       MARIADB_MYSQL_LOCALHOST_USER: '1'
@@ -339,6 +388,7 @@ services:
       PROJEKTRACK_DB_PASSWORD: ${DB_PASSWORD}
     volumes:
       - db:/var/lib/mysql
+      - db_tmp:/tmp
       - ./db-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
@@ -348,14 +398,25 @@ services:
       start_period: 30s
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: ${DB_MEMORY:-1g}
+    cpus: ${DB_CPUS:-2}
+    pids_limit: ${DB_PIDS:-500}
     networks:
       - backend
     logging: *logging
 
   redis:
-    image: ${VALKEY_IMAGE:-valkey/valkey:8-alpine}
+    image: ${VALKEY_IMAGE:-valkey/valkey:8-alpine@sha256:082126f460d612af52b7266ca1b20e870a2f03487c680fabd1d6c053f6d2d6b1}
     restart: unless-stopped
-    command: ['valkey-server', '--requirepass', '${REDIS_PASSWORD}', '--appendonly', 'yes', '--save', '']
+    # As the database: not root, no rights, and only its data can be written.
+    user: valkey
+    read_only: true
+    # Full at half of mem_limit, because writing its file anew can need as much again; without it the system would end it,
+    # again and again with the same data. Full means that it refuses to write: any other policy would drop locks of the
+    # sign-in or jobs, and nobody would know. The system check warns before (S-1949).
+    command: ['valkey-server', '--requirepass', '${REDIS_PASSWORD}', '--appendonly', 'yes', '--save', '', '--maxmemory', '${REDIS_MAXMEMORY:-256mb}', '--maxmemory-policy', 'noeviction']
     environment:
       REDISCLI_AUTH: ${REDIS_PASSWORD}
       VALKEYCLI_AUTH: ${REDIS_PASSWORD}
@@ -368,11 +429,18 @@ services:
       retries: 10
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: ${REDIS_MEMORY:-512m}
+    cpus: ${REDIS_CPUS:-1}
+    pids_limit: ${REDIS_PIDS:-100}
     networks:
       - backend
     logging: *logging
 
 networks:
+  # Never add or change a key of a network here: Compose would make it anew on every installation that runs.
+  # IPv6 is in compose.ipv6.yaml (S-1950).
   frontend:
     ipam:
       config:
@@ -389,6 +457,7 @@ volumes:
   storage:
   snapshot:
   db:
+  db_tmp:
   redis:
   clamav:
   caddy_data:

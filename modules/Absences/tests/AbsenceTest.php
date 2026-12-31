@@ -469,7 +469,8 @@ it('asks the database no more for many people and days than for few', function (
 
     $this->actingAs($this->employee);
     // Three more since S-1843, the same for any number of people: projects to choose, own weeks, usual weeks.
-    expect($count('/absences/team?month=2026-11'))->toBeLessThan(45);
+    // And since S-2034 what is known of the first and last day of all people at once.
+    expect($count('/absences/team?month=2026-11'))->toBeLessThan(50);
     // Who could decide is asked once, not once per absence.
     expect($count('/absences?year=2026'))->toBeLessThan(80);
 });
@@ -527,6 +528,11 @@ it('tells the approver on how many of the days time is booked already (BL-078)',
         public function settledUntil(array $userIds): ?string
         {
             return null;
+        }
+
+        public function firstDays(array $userIds): array
+        {
+            return [];
         }
     });
     askAbsence($this->employee, '2026-12-11', '2026-12-14')->assertSessionHasNoErrors();
@@ -612,6 +618,8 @@ function thereOn(User $viewer, string $query, string ...$dates): array
 
 it('says for each day how many work, with half days, holidays and own working days (S-1843)', function () {
     $half = absenceUser('employee');
+    // They were there before the days that are looked at.
+    User::query()->update(['created_at' => '2026-01-01 00:00:00']);
     $project = absenceProject([$this->employee->id => 'project_member', $half->id => 'project_member', $this->controller->id => 'project_member']);
     WorkingTime::query()->create(['user_id' => $half->id, 'valid_from' => '2026-11-10', 'minutes' => [480, 480, 0, 0, 0, 0, 0]]);
     askAbsence($this->employee, '2026-11-10', '2026-11-11', 'vacation', ['half_end' => true]);

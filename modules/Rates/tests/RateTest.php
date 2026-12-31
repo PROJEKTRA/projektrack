@@ -17,8 +17,11 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use App\Users\UserLinks;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -187,6 +190,19 @@ it('values in the currency of the project with the rate of the day', function ()
     expect(app(TimeValues::class)->valueMissing([$row($waiting->refresh())], $this->controller))->toBe(1)
         ->and(app(TimeValues::class)->of([$waiting->id])[$waiting->id]['amount_minor'])->toBe(9900)
         ->and(app(TimeValues::class)->valueMissing([$row($waiting)], $this->controller))->toBe(0);
+});
+
+it('values missing hours of a company one request after the other (finance review of 0.31, F5)', function () {
+    $first = null;
+    Event::listen(TransactionBeginning::class, function () use (&$first): void {
+        $first ??= '';
+    });
+    DB::listen(function (QueryExecuted $query) use (&$first): void {
+        $first = $first === '' ? $query->sql : $first;
+    });
+    // What the other one valued is read only after waiting for it, so nothing is valued twice.
+    expect(app(TimeValues::class)->valueMissing([], $this->controller))->toBe(0)
+        ->and(preg_replace('/[`"]/', '', (string) $first))->toStartWith('select * from tenants');
 });
 
 it('uses the job role of the day between employee and company default', function () {
@@ -1060,3 +1076,42 @@ it('ends the rate set by hand when minutes are added to the entry, and keeps it 
     $notice = AppNotification::query()->where('user_id', $this->controller->id)->where('type', 'rates.entry_rate_ended')->sole();
     expect($notice->data['args'])->toEqual(['person' => $this->employee->name, 'date' => '2026-11-03']);
 })->with(['added', 'typed']);
+
+it('gives a person a job role by API as the page does (S-1873)', function () {
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    $role = JobRole::query()->create(['name' => 'Tester']);
+    $secret = app(ApiTokens::class)->create($this->controller, 't', ['rates:write'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $give = fn (string $from) => $this->withToken($secret)->postJson('/api/v1/rates/job-roles/assign', ['user_id' => $this->controller->id, 'job_role_id' => $role->id, 'valid_from' => $from]);
+    $give('2026-11-01')->assertCreated()->assertJsonPath('valid_from', '2026-11-01');
+    $give('2026-12-01')->assertCreated();
+    expect(UserJobRole::query()->where('user_id', $this->controller->id)->orderBy('valid_from')->get()->map(fn (UserJobRole $one): ?string => $one->valid_to?->toDateString())->all())->toBe(['2026-11-30', null]);
+    $give('2026-11-15')->assertUnprocessable()->assertJsonValidationErrors('valid_from');
+});
+
+it('gives missing values by API as the page does, and nothing more the second time (S-1872)', function () {
+    $entry = approve_('2026-11-03', 60);
+    costRate('40');
+    rate('tenant', null, '100');
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    $token = fn (string $scope): string => app(ApiTokens::class)->create($this->controller, 't', [$scope], 30)['secret'];
+    $send = function (string $secret): TestResponse {
+        app('auth')->forgetGuards();
+
+        return $this->withToken($secret)->postJson('/api/v1/rates/margin/value', ['from' => '2026-11-01', 'to' => '2026-11-30']);
+    };
+    $send($token('rates:read'))->assertForbidden();
+    $write = $token('rates:write');
+    expect($send($write)->assertOk()->json('valued'))->toBeGreaterThan(0)->and($send($write)->assertOk()->json('valued'))->toBe(0)
+        ->and(app(TimeValues::class)->of([$entry->id])[$entry->id]['amount_minor'])->toBe(10000);
+});
+
+it('ends also a job role that would run on after the new one (finance review of 0.31, L14)', function () {
+    $this->actingAs($this->controller);
+    [$first, $second] = [JobRole::query()->create(['name' => 'First']), JobRole::query()->create(['name' => 'Second'])];
+    UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $first->id, 'valid_from' => '2026-01-01', 'valid_to' => '2026-12-31']);
+    $this->post('/rates/job-roles/assign', ['user_id' => $this->employee->id, 'job_role_id' => $second->id, 'valid_from' => '2026-07-01'])->assertSessionHasNoErrors()->assertRedirect();
+    expect(UserJobRole::query()->where('job_role_id', $first->id)->sole()->valid_to?->toDateString())->toBe('2026-06-30');
+});

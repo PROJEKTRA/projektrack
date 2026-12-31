@@ -28,6 +28,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Work\Contracts\TaskPanel;
 use Modules\Work\Domain\Access;
 use Modules\Work\Domain\Boards;
 use Modules\Work\Domain\Checks;
@@ -132,12 +133,12 @@ class IssueController extends Controller
         return response()->json($reader->options($project));
     }
 
-    public function show(Request $request, string $issue, Access $access, IssueReader $reader, Automations $automations): Response
+    public function show(Request $request, string $issue, Access $access, IssueReader $reader, Automations $automations, TaskPanel $panel): Response
     {
         $user = $this->currentUser($request);
         $model = $access->issue($issue, $user);
 
-        return Inertia::render('Work::Task', ['issue' => $reader->details($model, $user), 'options' => $reader->options($model->project_id), 'rules' => $automations->buttons('work', $model->id, $model->project_id, $user)]);
+        return Inertia::render('Work::Task', ['issue' => $reader->details($model, $user), 'options' => $reader->options($model->project_id), 'rules' => $automations->buttons('work', $model->id, $model->project_id, $user), 'approval' => $automations->waiting('work', $model->id, $user), 'panel' => $panel->of($model->id, $user)]);
     }
 
     public function store(Request $request, string $project, Access $access, Issues $issues, IssueReader $reader): RedirectResponse
@@ -158,6 +159,15 @@ class IssueController extends Controller
     public function move(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse
     {
         self::transition($request, $issue, $access, $issues, $this->currentUser($request));
+
+        return back();
+    }
+
+    /** Ask for the approval a way of the workflow needs. */
+    public function ask(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse
+    {
+        self::askApproval($request, $issue, $access, $issues, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('work:toast.approval_asked')]);
 
         return back();
     }
@@ -225,10 +235,17 @@ class IssueController extends Controller
 
     public function watch(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse
     {
-        $user = $this->currentUser($request);
-        $issues->watch($access->issue($issue, $user), $request->boolean('watching'), $user);
+        self::keepWatch($request, $issue, $access, $issues, $this->currentUser($request));
 
         return back();
+    }
+
+    public static function keepWatch(Request $request, string $issue, Access $access, Issues $issues, User $user): void
+    {
+        // First the task: one of another company is not there, whatever is sent.
+        $found = $access->issue($issue, $user);
+        $request->validate(['watching' => ['required', 'boolean']]);
+        $issues->watch($found, $request->boolean('watching'), $user);
     }
 
     public function comment(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse
@@ -241,11 +258,15 @@ class IssueController extends Controller
 
     public function editComment(Request $request, string $issue, string $comment, Access $access, Issues $issues): RedirectResponse
     {
-        $user = $this->currentUser($request);
-        $access->issue($issue, $user, 'work.comment');
-        $issues->editComment(IssueComment::query()->where('issue_id', $issue)->findOrFail($comment), self::body($request), $user);
+        self::changeComment($request, $issue, $comment, $access, $issues, $this->currentUser($request));
 
         return back();
+    }
+
+    public static function changeComment(Request $request, string $issue, string $comment, Access $access, Issues $issues, User $user): void
+    {
+        $access->issue($issue, $user, 'work.comment');
+        $issues->editComment(IssueComment::query()->where('issue_id', $issue)->findOrFail($comment), self::body($request), $user);
     }
 
     public function removeComment(Request $request, string $issue, string $comment, Access $access, Issues $issues): RedirectResponse
@@ -294,7 +315,12 @@ class IssueController extends Controller
 
     public function file(Request $request, string $issue, string $file, Access $access, FileStore $files): StreamedResponse
     {
-        $access->issue($issue, $this->currentUser($request));
+        return self::stored($request, $issue, $file, $access, $files, $this->currentUser($request));
+    }
+
+    public static function stored(Request $request, string $issue, string $file, Access $access, FileStore $files, User $user): StreamedResponse
+    {
+        $access->issue($issue, $user);
         $stored = StoredFile::query()->findOrFail(IssueFile::query()->where('issue_id', $issue)->findOrFail($file)->file_id);
 
         return $files->download($stored, $request->boolean('inline'));
@@ -541,7 +567,7 @@ class IssueController extends Controller
             'assignee_id' => $id, 'parent_id' => $id, 'priority' => ['sometimes', Rule::in(Issue::PRIORITIES)],
         ]);
         /** @var Values $row */
-        $row = array_map(fn (mixed $value): ?string => is_scalar($value) ? (string) $value : null, Arr::only($given, ['assignee_id', 'parent_id', 'priority']));
+        $row = array_map(fn (mixed $value): ?string => is_scalar($value) ? strtolower((string) $value) : null, Arr::only($given, ['assignee_id', 'parent_id', 'priority']));
         $text = fn (string $key): ?string => isset($given[$key]) && is_string($given[$key]) && $given[$key] !== '' ? $given[$key] : null;
         $byStatus = $text('transition') === null;
         $how = $text($byStatus ? 'status' : 'transition');
@@ -564,12 +590,19 @@ class IssueController extends Controller
         return $issues->move($issue, $request->string($byStatus ? 'status' : 'transition')->toString(), $byStatus, $request->filled('comment') ? $request->string('comment')->toString() : null, $user);
     }
 
+    public static function askApproval(Request $request, string $issue, Access $access, Issues $issues, User $user): void
+    {
+        $access->issue($issue, $user, 'work.transition');
+        $request->validate(['transition' => ['required', 'string', 'max:40'], 'comment' => ['nullable', 'string', 'max:10000']]);
+        $issues->askApproval($issue, $request->string('transition')->toString(), $request->filled('comment') ? $request->string('comment')->toString() : null, $user);
+    }
+
     /** A new place, and with "sprint_id" a new sprint. */
     public static function place(Request $request, string $issue, Access $access, Issues $issues, User $user): Issue
     {
         $access->issue($issue, $user, 'work.edit');
         $request->validate(['after' => ['nullable', 'string', 'ulid'], 'before' => ['nullable', 'string', 'ulid'], 'sprint_id' => ['sometimes', 'nullable', 'string', 'ulid']]);
-        $id = fn (string $key): ?string => $request->filled($key) ? $request->string($key)->toString() : null;
+        $id = fn (string $key): ?string => $request->filled($key) ? $request->string($key)->lower()->toString() : null;
         if ($request->has('sprint_id')) {
             $issues->change($issue, ['sprint_id' => $id('sprint_id')], null, null, $user);
         }
@@ -637,8 +670,9 @@ class IssueController extends Controller
         $given = Validator::make($request->all(), [
             'title' => [$new ? 'required' : 'sometimes', 'string', 'max:255'], 'description' => ['sometimes', 'nullable', 'string', 'max:50000'],
             'issue_type_id' => [$new ? 'required' : 'sometimes', 'string', 'ulid'], 'priority' => ['sometimes', Rule::in(Issue::PRIORITIES)],
-            'parent_id' => $id, 'assignee_id' => $id, 'reporter_id' => ['sometimes', 'string', 'ulid'], 'work_package_id' => $id, 'sprint_id' => $id,
+            'parent_id' => $id, 'assignee_id' => $id, 'reporter_id' => ['sometimes', 'string', 'ulid'], 'work_package_id' => $id, 'sprint_id' => $id, 'release_id' => $id,
             'points' => ['sometimes', 'nullable', 'numeric', 'decimal:0,1', 'min:0', 'max:9999'], 'estimate_minutes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:6000000'],
+            'size' => ['sometimes', 'nullable', Rule::in(Issue::SIZES)],
             'start_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'], 'due_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'labels' => ['sometimes', 'list', 'max:50'], 'labels.*' => ['string', 'max:40'],
         ], [], ['title' => __('work:field.title'), 'parent_id' => __('work:field.parent')])->validate();
@@ -647,6 +681,9 @@ class IssueController extends Controller
         foreach ($given as $key => $value) {
             if ($key === 'labels') {
                 $labels = array_values(array_filter(is_array($value) ? $value : [], is_string(...)));
+            } elseif (is_string($value) && str_ends_with((string) $key, '_id')) {
+                // An identifier in capitals is the same identifier; stored ones are lower case.
+                $values[(string) $key] = strtolower($value);
             } else {
                 $values[(string) $key] = $key === 'estimate_minutes' && is_numeric($value) ? (int) $value : (is_scalar($value) ? (string) $value : null);
             }

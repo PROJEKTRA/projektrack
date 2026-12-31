@@ -122,11 +122,11 @@ it('covers every live preview, every proposal of AI and what pages ask for on th
     $covered = collect(Route::getRoutes())->filter(fn ($route): bool => in_array(KeepFlash::class, $route->gatherMiddleware(), true))->map->uri()->unique()->sort()->values()->all();
 
     expect($covered)->toEqualCanonicalizing([
-        'admin/audit/export', 'admin/outside-people/data', 'admin/users/{user}/data', 'ai/requests/{asked}', 'help', 'me/tour', 'search', 'strings/signed-in/{chain}/{version}.json', 'tasks/words',
+        'admin/audit/export', 'admin/outside-people/data', 'admin/users/{user}/data', 'ai/requests/{asked}', 'help', 'me/tour', 'search', 'strings/signed-in/{chain}/{version}.json', 'strings/portal/{chain}/{version}.json', 'tasks/words',
         'invoices/design-sample', 'invoices/{invoice}/draft-preview', 'invoices/{invoice}/draft-totals', 'crm/companies/tax-case', 'projects/{project}/status-reports/{report}/suggest',
         'quotes/{quote}/draft-preview', 'service-reports/draft-preview', 'timesheets/improve',
         // The source of the Community edition has none of these.
-        ...(is_dir(base_path('ee/modules')) ? ['command-window/documents', 'command-window/documents/picture', 'command-window/documents/proposal', 'command-window/proposal', 'command-window/run', 'quotes/{quote}/proposal'] : []),
+        ...(is_dir(base_path('ee/modules')) ? ['command-window/documents', 'command-window/documents/picture', 'command-window/documents/proposal', 'command-window/proposal', 'command-window/run', 'planning/allocations/preview', 'quotes/{quote}/proposal', 'service-desk/requests/{item}/draft'] : []),
     ]);
 });
 

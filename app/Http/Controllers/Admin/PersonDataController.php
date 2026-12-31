@@ -8,6 +8,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Authorization\ChangeableUsers;
+use App\Authorization\UserType;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Privacy\PeopleData;
@@ -22,17 +23,17 @@ class PersonDataController extends Controller
 {
     public function show(string $user, PeopleData $data): Response
     {
-        $person = User::query()->findOrFail($user);
+        $person = User::query()->where('user_type', '!=', UserType::Service)->findOrFail($user);
 
         $open = $person->anonymized_at === null && $person->deactivated_at !== null ? $data->open($person) : [];
-        $texts = fn (bool $waits): array => array_column(array_filter($open, fn (array $o): bool => $o['waits'] === $waits), 'text');
+        $texts = fn (bool $waits, bool $told = false): array => array_column(array_filter($open, fn (array $o): bool => $o['waits'] === $waits && ($o['told'] ?? false) === $told), 'text');
 
-        return Inertia::render('admin/PersonData', ['person' => ['id' => $person->id, 'name' => $person->name, 'email' => $person->email], 'state' => $data->state($person), 'open' => $texts(true), 'left' => $texts(false), 'keptUntil' => $data->keptUntil($person), 'reason' => $data->reason($person)]);
+        return Inertia::render('admin/PersonData', ['person' => ['id' => $person->id, 'name' => $person->name, 'email' => $person->email], 'state' => $data->state($person), 'open' => $texts(true), 'left' => $texts(false), 'told' => $texts(false, true), 'keptUntil' => $data->keptUntil($person), 'reason' => $data->reason($person)]);
     }
 
     public function export(Request $request, string $user, PeopleData $data): HttpResponse
     {
-        $person = User::query()->findOrFail($user);
+        $person = User::query()->where('user_type', '!=', UserType::Service)->findOrFail($user);
 
         return response($data->export($person, $this->currentUser($request)), 200, ['Content-Type' => 'application/zip', 'Content-Disposition' => 'attachment; filename="person.zip"', 'Cache-Control' => 'no-store']);
     }

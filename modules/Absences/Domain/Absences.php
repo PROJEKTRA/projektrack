@@ -89,9 +89,9 @@ final class Absences
     /** @param list<string> $ids */
     public function decide(User $approver, array $ids, bool $approve, ?string $reason): int
     {
-        $forwarded = [];
+        $forwarded = $parts = [];
         $final = $this->permissions->allows($approver, 'absences.approve') || $this->settings->get('absences.second_step') !== true;
-        $decided = DB::transaction(function () use ($approver, $ids, $approve, $reason, $final, &$forwarded): Collection {
+        $decided = DB::transaction(function () use ($approver, $ids, $approve, $reason, $final, &$forwarded, &$parts): Collection {
             $requests = $this->pendingFor($approver)->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
             foreach ($requests as $key => $request) {
                 // The yes of the chosen person is the first of two when the company wants to confirm, and can.
@@ -105,7 +105,7 @@ final class Absences
                 }
                 $request->update(['status' => $approve ? 'approved' : 'rejected', 'decided_by' => $approver->id, 'decided_at' => now(), 'decision_note' => $approve ? null : $reason]);
                 if (! $approve) {
-                    $this->release($request);
+                    $parts[$request->id] = $this->release($request);
                 }
                 $this->audit->record($approve ? 'absences.approved' : 'absences.rejected', $request, [...self::period($request), ...$this->behalf($approver, $request)], $approver);
             }
@@ -121,8 +121,8 @@ final class Absences
             $this->tellOwner($request, $approve ? 'approved' : 'rejected', $approver);
             if ($approve) {
                 $this->tellDeputy($request, 'deputy');
-                $this->raise('approved', $request, $approver);
             }
+            $this->raise($approve ? 'approved' : 'rejected', $request, $approver, $parts[$request->id] ?? null);
         }
 
         return $decided->count() + count($forwarded);
@@ -131,19 +131,20 @@ final class Absences
     /** The owner takes back what has not begun; later, or for somebody else, an approver does. */
     public function cancel(User $actor, AbsenceRequest $absence, ?string $reason): void
     {
-        [$request, $was] = DB::transaction(function () use ($actor, $absence, $reason): array {
+        [$request, $was, $parts] = DB::transaction(function () use ($actor, $absence, $reason): array {
             $request = AbsenceRequest::query()->whereKey($absence->id)->lockForUpdate()->firstOrFail();
             if (! $this->mayCancel($actor, $request)) {
                 throw new AccessDeniedHttpException;
             }
             $was = $request->status;
             $request->update(['status' => 'cancelled', 'decision_note' => $reason]);
-            $this->release($request);
+            $parts = $this->release($request);
             $this->audit->record('absences.cancelled', $request, [...self::period($request), ...$this->behalf($actor, $request)], $actor);
 
-            return [$request, $was];
+            return [$request, $was, $parts];
         }, 3);
 
+        $this->raise('cancelled', $request, $actor, $parts);
         if ($was === 'approved') {
             $this->tellDeputy($request, 'deputy_free');
         }
@@ -457,18 +458,27 @@ final class Absences
     }
 
     /** For rules. The kind of the absence is only for conditions of those who may see it, never for texts. */
-    private function raise(string $what, AbsenceRequest $request, User $actor): void
+    private function raise(string $what, AbsenceRequest $request, User $actor, ?int $days = null): void
     {
         $format = app(Formats::class)->for(null);
         $person = User::query()->findOrFail($request->user_id);
         $projects = $this->memberships->projectIds($person);
         event(new Happened("absences.{$what}", null, null, $actor->id, [], ['absence.person' => $person->name, 'absence.from' => $format->day($request->start_date->toDateString()), 'absence.to' => $format->day($request->end_date->toDateString())],
-            ['days' => DayParts::sum(AbsenceDay::query()->where('request_id', $request->id)->get()), 'type' => [$request->type], 'project' => $projects], array_fill_keys($projects, ['data' => [], 'values' => []])));
+            ['days' => $days ?? self::partsOf($request), 'type' => [$request->type], 'project' => $projects], array_fill_keys($projects, ['data' => [], 'values' => []])));
     }
 
-    private function release(AbsenceRequest $request): void
+    /** @return int what it was, in parts of a day */
+    private function release(AbsenceRequest $request): int
     {
+        $parts = self::partsOf($request);
         AbsenceDay::query()->where('request_id', $request->id)->delete();
+
+        return $parts;
+    }
+
+    private static function partsOf(AbsenceRequest $request): int
+    {
+        return DayParts::sum(AbsenceDay::query()->where('request_id', $request->id)->get());
     }
 
     /** @param 'approved'|'rejected'|'cancelled'|'deputy_ended' $what */

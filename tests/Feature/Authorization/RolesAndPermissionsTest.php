@@ -96,6 +96,11 @@ function fakeMemberships(array $map): void
             return array_keys(array_filter($this->map, fn (array $projects): bool => array_intersect($projectIds, array_keys($projects)) !== []));
         }
 
+        public function membersBetween(array $projectIds, string $from, string $to): array
+        {
+            return array_fill_keys($this->membersOf($projectIds), [[$from, $to]]);
+        }
+
         public function holding(?string $projectId, array $projectRoleIds): array
         {
             return array_keys(array_filter($this->map, fn (array $projects): bool => array_intersect($projectRoleIds, $projects[$projectId] ?? []) !== []));

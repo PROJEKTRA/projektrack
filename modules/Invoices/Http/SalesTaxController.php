@@ -14,6 +14,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -77,6 +78,14 @@ class SalesTaxController extends Controller
         $request->validate(['valid_to' => ['required', 'date_format:Y-m-d']]);
 
         return response()->json(self::row($taxes->end($rate, $request->string('valid_to')->toString(), $this->currentUser($request))));
+    }
+
+    #[ApiOperation(summary: 'Take a rate out that was entered by mistake. Issued documents keep the tax they have; drafts are counted anew without it, so ask for their preview again before issuing; a rate that ended is ended with valid_to instead.', scope: 'invoices:write', permission: 'invoices.sales_tax.manage', status: 204)]
+    public function apiDestroy(Request $request, string $rate, SalesTaxes $taxes): HttpResponse
+    {
+        $taxes->delete($rate, $this->currentUser($request));
+
+        return response()->noContent();
     }
 
     private static function add(Request $request, SalesTaxes $taxes, User $user): SalesTaxRate

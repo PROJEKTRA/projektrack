@@ -7,15 +7,35 @@ For operators of shared or plain AMP hosting (S-0925): Apache, PHP, MySQL or Mar
 - PHP 8.4 or newer, for the web and on the command line, with the extensions bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo, pdo_mysql, session, sodium, tokenizer, xml, xmlreader, xmlwriter and zip. The installation names a missing one. `intl` needs its data of all languages (some small images of Alpine Linux leave them out, the package is `icu-data-full`): without them amounts and dates are written the English way, and the system check says so.
 - MySQL 8.4 or MariaDB 11.4 with an empty database and an account that may create tables in it. A database on another server is reached over TLS: set `MYSQL_ATTR_SSL_CA` in `.env` to the CA file of the database server (PostgreSQL: `DB_SSLMODE=verify-full`). The system check warns when it is missing.
 - Apache with `mod_rewrite` and `AllowOverride`. The domain must point to a subfolder (`public/`).
-- Shell access (SSH) and a cron entry every minute. A web installer does not exist yet.
+- A cron entry every minute, set in the hosting panel. Shell access (SSH) is not needed to install; updates and some tasks below still use the command line.
 - A host name of its own (not a subfolder of a site) with a certificate. With `APP_URL` set to `https://` the application sends plain HTTP to HTTPS itself; "force HTTPS" in the hosting panel does no harm. Behind a TLS proxy of the host, set `TRUSTED_PROXIES` to it, else the application does not know the connection is secure. The system check warns when plain HTTP is not sent to HTTPS and when the pages link to `http://` because the proxy is not in `TRUSTED_PROXIES`.
 - A mail server account. The first administrator gets the setup link by mail.
 
 ## Get the ZIP
 
-## Install
+## Install on the page
 
-Commands run in the folder with the file `artisan`. If the hosting calls PHP 8.4 differently (for example `php8.4`), use that name everywhere. An IP or password restriction belongs into the hosting panel; `public/.htaccess` opens its folder and is replaced by updates.
+No command line is needed. Have the values of the database and of a mail account from the hosting panel at hand.
+
+1. Unpack the ZIP into a folder outside every other web root and point the domain to its `public` folder, never to the folder itself. Switch on a certificate for the domain first: over `http://` the page asks for nothing.
+2. Open the address. The page asks for a code. It is in the file `storage/app/install-code.txt`; open it in the file manager of the hosting or over FTP. So only who can reach the files can install. The code is valid for a day. After five wrong codes the page waits 15 minutes; delete the file and there is a new code at once. If you may not read the file, web server and FTP account are different users: ask the hosting, or use the command below.
+3. The page names what the server lacks. Switch it on in the panel and choose "Check again".
+4. Enter database and mail server. Both are tried before `.env` is written with a new key, readable by its owner only. If a database holds a company already, nothing is changed: put its old `.env` back. A database on another server that needs TLS: use the command, or add `MYSQL_ATTR_SSL_CA` to `.env` afterwards.
+5. The tables are made in several short steps. Leave the page open. You can close it at any time and go on later with the code.
+6. Make the keys for backups and keep the downloaded file in the password vault, never on the server, together with a copy of `.env`: without `APP_KEY` encrypted data is lost.
+7. Copy the line for cron into the panel. The page says when it has run for the first time.
+8. Enter your company and yourself. The page shows the link to set your password once; the same link comes by mail when cron runs. If you lose it, choose "Forgot your password?" on the sign-in page.
+9. Sign in, turn on two-factor sign-in (required for administrators), then open "System check" and run it.
+
+From then on the page is closed for good and its address is unknown like any other, also when `.env` is lost: the file `storage/app/installed` says so. It goes along with `storage/app` to the folder of a newer release and into every backup. Delete it only to begin again with an empty database.
+
+Behind a TLS proxy of the hosting, set `TRUSTED_PROXIES` in `.env` afterwards (see Requirements). The 30 days of Business start on the License page.
+
+Check that `https://<host>/.env` and `https://<host>/composer.json` answer 403 or 404.
+
+## Install by command
+
+The other way, with shell access (SSH). Both do the same, and one refuses while the other runs. Commands run in the folder with the file `artisan`. If the hosting calls PHP 8.4 differently (for example `php8.4`), use that name everywhere. An IP or password restriction belongs into the hosting panel; `public/.htaccess` opens its folder and is replaced by updates.
 
 1. Unpack the ZIP into a folder outside every other web root and point the domain to its `public` folder, never to the folder itself.
 2. First run. It writes `.env`, readable by you only, with a generated key:
@@ -90,7 +110,8 @@ Everything in it is synthetic; nobody can sign in as a sample person, and no inv
 | Expenses with receipts, approval and billing to the customer | ready |
 | Down payments | not built yet |
 | Encrypted backup and restore on plain hosting | ready |
-| Web installer, Nginx sample | not built yet |
+| Installing on a page, without a command line | ready |
+| Nginx sample | not built yet |
 
 ## Backup
 
@@ -98,7 +119,28 @@ Everything in it is synthetic; nobody can sign in as a sample person, and no inv
 2. From then on cron writes an encrypted, signed backup every night into `storage/backups` (kept 14 days). `php artisan projektrack:backup` writes one at once. Without `BACKUP_SIGNING_KEY` the backup is not signed; the command and the system check warn about that.
 3. Copy the backups off the server regularly, together with one copy of `.env`: a backup does not hold it, and without `APP_KEY` encrypted values are lost.
 
-Until 0.31 a new `APP_KEY` also means that bank accounts entered before are no longer recognised on a new statement: rotate it only when it may have become known. To rotate `APP_KEY`, put the old key into `APP_PREVIOUS_KEYS` (comma separated) when you set the new one: queued mail and chat jobs are encrypted with `APP_KEY`, so without the old key in `APP_PREVIOUS_KEYS` the jobs that are still queued fail.
+### Nobody gets in after the office got a new address
+
+A company can let people in from its own networks only (**Admin** > **Sign-in networks**). When its address changes, set `SIGN_IN_ADDRESSES=off` in `.env`. Everybody then gets in again, in every company of this installation. Correct the list, take the line out again, and the lists count as before; the system check warns until then. Behind a proxy the lists work only when exactly this proxy is named in `TRUSTED_PROXIES`.
+
+### When somebody else knows `APP_KEY`
+
+Make a backup, then run `php artisan projektrack:key:rotate` as the user the files belong to. It puts a new key into `.env`, keeps the old one in `APP_PREVIOUS_KEYS`, and writes every encrypted value and the hashes of bank accounts anew, while people work.
+
+- Ten minutes later run it once more with `--values-only`. It takes what was being saved at the moment of the change.
+- When it is stopped, run it again: it goes on without another new key. Everything can be read at any time.
+- With `--sign-out` everybody signs in again, and open invitations and links for a new password end. Use it when `.env` was in the wrong hands.
+- Leave the old key in `APP_PREVIOUS_KEYS`. The audit log and approved status reports of before are checked with it.
+- Put a copy of the new `.env` into the password vault, and keep the older copies as long as the backups of their days: each backup needs the `.env` of its day.
+- It counts failed jobs with texts that the old key still opens, for example an e-mail that could not be sent. Try them again with `php artisan queue:retry all`, or remove all failed jobs with `php artisan queue:flush`.
+- When it says that remembered payers stay as they are, an earlier key is missing in `APP_PREVIOUS_KEYS`. Add it and run the command once more with `--values-only`.
+- It names tables with values no key opens. Enter these again, for example the password of a mailbox.
+- A right to wipe the data of the company that was given with `projektrack:data-reset:grant` ends. Give it again if you need it.
+- The database and mail passwords in `.env` are not changed by this. Change them at your host when somebody else knew the file.
+
+Without a shell, add the command to the scheduler of your host for one single time today, for example `php /path/to/projektrack/artisan projektrack:key:rotate`, and delete the entry when it has run: each run makes a new key.
+
+If you changed `APP_KEY` by hand earlier, put the old one into `APP_PREVIOUS_KEYS` (comma separated) and run the command with `--values-only`. Before 0.31, bank accounts and remembered payers were no longer found after such a change; this repairs it.
 
 The system check warns when the newest backup is older than 26 hours or not signed, and on MySQL or MariaDB when a table does not support transactions (MyISAM): a failed restore or update cannot be taken back there.
 
@@ -113,9 +155,83 @@ When an invoice, cancellation or credit note is issued, its PDF (and the XML of 
 - Projektrack never deletes these files and refuses to delete a record before its last day. A company with stored originals cannot be deleted from the database. Deleting after the last day is a documented, logged step by the operator, never automatic.
 - Keep `storage/app` in the backup and copy it on every move (see above).
 
-## Newer ZIP
+## New versions and security notices
 
-There is no automatic update on plain hosting yet.
+**Administration** > **Updates** shows which version runs, newer versions with their notes, and security notices that concern yours. Only administrators of the operator see the page.
+
+- Off by default. When you switch it on, the program asks once a day for one signed file at `RELEASE_LIST_URL`. The request holds nothing about your installation: no name, no number, no version. The other side sees the address of your server, as with every request.
+- Without `RELEASE_LIST_URL`, or on a server without a way outside, put `versions.json` and `versions.json.sig` into `storage/releases` with the file manager. They are read in the same way.
+- A file that is not signed by the maker, or older than the one seen before, is not used, and the page says so. When nothing new came for 14 days, the page says since when.
+- A notice of high severity is a critical finding of the system check and goes to the administrators by e-mail, once.
+
+## Check a release
+
+Put `projektrack-X.Y.Z.zip`, `SHA256SUMS` and `SHA256SUMS.sig` into `storage/releases` with the file manager, without renaming them. Where looking for new versions is switched on and the list names the files, the program fetches them itself. **Administration** > **Updates** > **Check** lets the scheduler look at them; `php artisan projektrack:update:check` does the same in a shell. It says
+
+- whether the maker signed the release and nothing was changed since; nothing is unpacked before that,
+- whether it is newer than the version that runs and holds the modules of your edition,
+- what is missing on the server, each with what to do: space, the version and extensions of PHP for the web and for the scheduler, functions of PHP that the host took away (such as `proc_open`), folders that cannot be changed, the kind of database, a key for backups, the way of the server to its own address,
+- which files of the program were changed or added by hand; the update replaces them. A version before 0.31 has no list of its files, so the page says that it does not know.
+
+On PostgreSQL the update on the page is not possible; use the way by hand below.
+
+## Update
+
+### On the page
+
+From 0.31 on, for MySQL, MariaDB and SQLite. Folder, address and cron line stay as they are; no shell is needed. The database must belong to this program alone: the way back makes every table in it anew. A SQLite file must not lie in a folder of the program other than `storage`, for example not in `database/`: the folders change places. The check says so.
+
+1. Check the release (above). Solve what the page names.
+2. Is no key for backups set, the page offers to make it once. It writes the public half into `.env` and shows the secret half a single time: save the file and keep it away from the server. Without it nobody can read a backup.
+3. **Update now**, with your password. The scheduler begins within a minute:
+
+   | Step | What happens | Can people work? |
+   |---|---|---|
+   | prepare | The release is copied where nobody else can change it, checked once more and unpacked beside the program. | yes |
+   | backup | A backup as every night, into `storage/backups`. | yes |
+   | close | Everybody sees the page for maintenance, which names neither product nor version. | no |
+   | snapshot | The whole database goes into `storage/snapshots`, encrypted, is read back and counted. | no |
+   | exchange | The files of the version before move to `storage/update/old`, the new ones take their place. `.env`, `storage` and what you put beside the program (such as `public/.well-known`) stay. | no |
+   | migrate | The new version changes the database. | no |
+   | check | The update asks your address over the web until the new version answers, twice in a row. | no |
+
+   Then the pages open. Leave the page open: it goes on by itself.
+4. Look at the system check and at your work. Is all well, choose **All is well: delete the way back**. Otherwise it is deleted after 24 hours.
+
+Cron runs once a minute; while an update runs, the scheduler starts nothing else, and the installer and a second update are refused. When it does not begin within some minutes, the scheduler does not run: **Withdraw** takes the request back.
+
+Leave the folder `storage/snapshots` out of the backup that your host makes of the files: for a day it holds all data together with the key, and a copy of it would keep both for longer. When cron stops after the update, nothing deletes the folder or warns of it by itself; opening **Administration** > **Updates** does.
+
+**When something fails** the update takes itself back: the version before runs again with the data from before, and the administrators of the operator get an e-mail with the step. The log `storage/logs/update.log` says why; it is deleted when you confirm an update, and otherwise a day after its last line. That also happens when the host ends the process or the power fails: the next run of the scheduler finds it.
+
+**When going back fails as well**, three times, the pages stay closed, so nobody writes into a half changed database. `storage/update/state.json` says what to do. Remove the cause (a full disk, a database that does not answer) and run `php storage/update/run.php back` in the folder of the program, or once as a cron line. Delete nothing in `storage/update` and `storage/snapshots` before that.
+
+### Go back afterwards
+
+For 24 hours, until you confirm the update:
+
+```bash
+php artisan projektrack:update:back
+```
+
+It says since when the new version runs and asks you to type the version you go back to. **Everything that was entered in any company since then is lost**: time, invoices, payments. E-mails stay sent; jobs that waited are not run again.
+
+- **Numbers are given again.** The documents issued since no longer exist in the data, so their numbers are free again. The administrators of each company get an e-mail with the numbers given since, and the audit log keeps the list: it shows which documents your clients already have. Enter these again first, in the order of the numbers and before anything new, so that each gets the same number.
+- **Access stays closed.** Accounts closed since stay closed, and who changed the password since signs in with it and sets a new one. Tokens, shared links, connected programs, passkeys and invitations end for everybody; give them anew. Rights and authenticator apps that were changed since are as before: check them. When the program could not read what was done since, the command names the tables; look at accounts, passwords and numbers yourself then.
+
+Afterwards the command names the entries of the audit log, the numbers, the issued invoices and the approved time, and says that they are the same as before the update.
+
+Without a shell: add a second cron line in the panel of your host, a few minutes from now, with the path of PHP and of your folder as in the line you have, and remove it afterwards.
+
+```text
+45 21 * * * cd /path/to/projektrack && /usr/bin/php artisan projektrack:update:back --to=0.31.0
+```
+
+`--to` answers the question; with another version than the one before, nothing happens.
+
+### By hand
+
+The only way on PostgreSQL, and the one for an installation older than 0.31 or a server that the check refuses.
 
 1. Verify a signed release from the old folder (`docs/admin/releases.md`), then `php artisan projektrack:backup` and copy the file off the server.
 2. `php artisan down`
@@ -191,7 +307,7 @@ php artisan projektrack:tenant:people abc123.start.example.com 10
 
 `all` instead of a number removes the limit and gives the workspace the modules of your license.
 
-As long as it has a limit of people, such a workspace has room for 1 GB of files. Set `UPLOAD_QUOTA_FREE_MB` in `.env` for another size, in MB (default 1024). Every other workspace has room for 10 GB (`UPLOAD_QUOTA_TENANT_MB`, default 10240); the smaller one never gets more than that.
+As long as it has a limit of people, such a workspace has room for 1 GB of files. Set `UPLOAD_QUOTA_FREE_MB` in `.env` for another size, in MB (default 1024). Every other workspace has room for 10 GB (`UPLOAD_QUOTA_TENANT_MB`, default 10240); the smaller one never gets more than that. Files of customers in the service desk, by portal and by mail, take at most `UPLOAD_PORTAL_SHARE` per cent of it (default 50).
 
 It writes to 50 addresses a day at most, in the name of your installation, so no stranger sends spam with your mail server. At most 20 workspaces open in a day (`SIGNUP_PER_DAY`); the system check says when the limit is reached.
 
@@ -229,3 +345,4 @@ The scheduler starts these two as well; each can also be run by hand.
 |---|---|---|
 | `php artisan projektrack:work:prune` | daily, 04:20 | Removes tasks and comments for good that were deleted more than 90 days ago, with their files. Tasks with booked time keep number and title. Runs also where the module Tasks is switched off. |
 | `php artisan projektrack:addresses:look` | Mondays, 05:10 | Checks whether own addresses still lead to this server and tells the administrators when one leads elsewhere at two looks in a row. |
+| `php artisan projektrack:servicedesk:clocks` (new in 0.32) | every minute | Tells who has a request of the service desk that its target is about to run out or has run out, once each. When the server was off, it counts from the moment the time ran out. |

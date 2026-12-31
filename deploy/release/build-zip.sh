@@ -48,6 +48,10 @@ rm -rf tests modules/*/tests ee/modules/*/tests .github scripts playwright*.conf
     eslint.config.js .prettierrc.json phpstan.neon pint.json .dockerignore .editorconfig
 find storage -type f ! -name .gitignore -delete
 
+# With this list the check before an update sees files that were changed by hand.
+find . -type f ! -path './storage/*' ! -path './bootstrap/cache/*' -printf '%P\0' | LC_ALL=C sort -z | xargs -0 sha256sum > "${work}/files.sha256"
+mv "${work}/files.sha256" files.sha256
+
 cd "${work}"
 rm -f "${out}/${name}.zip"
 zip -q -r -X "${out}/${name}.zip" "${name}"

@@ -20,6 +20,7 @@ use App\I18n\Countries;
 use App\I18n\TenantLanguages;
 use App\Models\User;
 use App\SavedViews\SavedViews;
+use App\SecondLook\SecondLooks;
 use App\SharedLinks\ExternalSharing;
 use App\Support\Lists;
 use App\Support\TextTable;
@@ -254,6 +255,9 @@ class InvoiceController extends Controller
                     ...($kept === 'currency_of_expenses' && $client !== null ? [__('invoices:currency_client', ['client' => $client, 'draft' => $i->currency]).' '.__('invoices:errors.currency_of_expenses')] : []),
                     // S-1829: which service has which rate is for the company and its adviser.
                     ...($i->isDraft() && $i->lines()->whereNotNull('minutes')->where('rate_class', '!=', 'standard')->exists() ? [__('invoices:warning.category_class')] : []),
+                    // Hours of an agreed price are never on a draft from time (S-1920).
+                    ...(($hours = $invoices->agreedTime($i)) === null ? [] : [__('invoices:warning.agreed_time', ['hours' => $hours])]),
+                    ...(($held = $invoices->agreedHeld($i)) === null ? [] : [__('invoices:warning.agreed_time_held', ['hours' => $held])]),
                     // Time of a contract that is also billed by a recurring invoice (S-1722).
                     ...($i->isDraft() ? array_map(fn (string $number): string => __('invoices:warning.recurring_contract', ['number' => $number]), app(ContractPlans::class)->recurringIn($i)) : []),
                 ],
@@ -282,6 +286,7 @@ class InvoiceController extends Controller
             'today' => now($tenant->current()->timezone)->toDateString(),
             'currencies' => self::CURRENCIES,
             'country' => $tenant->current()->country_code,
+            'looks' => self::looksOf($i, $invoices, $user),
             'can' => ['create' => $user->can('invoices.create'), 'finalize' => $user->can('invoices.finalize'), 'cancel' => $user->can('invoices.cancel'), 'override' => $user->can('invoices.tax_override'), 'pay' => $user->can('invoices.payments.record'), 'design' => $user->can('core.settings.manage')],
         ]);
     }
@@ -536,6 +541,52 @@ class InvoiceController extends Controller
         $invoices->finalize(Invoice::query()->findOrFail($invoice), $this->currentUser($request), $seen);
 
         return to_route('invoices.show', $invoice);
+    }
+
+    /** Asks a second person for the yes to what would be done (S-1891). */
+    public function askLook(Request $request, string $invoice, Invoices $invoices): RedirectResponse
+    {
+        self::askFor($request, Invoice::query()->findOrFail($invoice), $invoices, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:second_look.toast.asked')]);
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    /** Whoever may do it may ask for it. Shared with the API. */
+    public static function askFor(Request $request, Invoice $invoice, Invoices $invoices, User $user): void
+    {
+        $request->validate(['action' => ['required', Rule::in(['finalize', 'cancel', 'credit'])]]);
+        $action = $request->string('action')->toString();
+        abort_unless($user->can($action === 'finalize' ? 'invoices.finalize' : 'invoices.cancel'), 403);
+        $with = match ($action) {
+            'finalize' => ['seen' => self::seenInput($request)],
+            'cancel' => ['reason' => self::cancelReason($request, $invoice)],
+            default => array_combine(['credits', 'reason'], array_slice(self::creditInput($request, $invoice->id), 1)),
+        };
+        $invoices->askLook($invoice, $action, $with, $user);
+    }
+
+    public function decideLook(Request $request, string $invoice, string $look, Invoices $invoices): RedirectResponse
+    {
+        self::answerLook($request, Invoice::query()->findOrFail($invoice), $look, $invoices, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:second_look.toast.decided')]);
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    public static function answerLook(Request $request, Invoice $invoice, string $look, Invoices $invoices, User $user): void
+    {
+        $request->validate(['approved' => ['required', 'boolean'], 'reason' => ['nullable', 'string', 'max:500']]);
+        $invoices->decideLook($invoice, strtolower($look), $request->boolean('approved'), $request->filled('reason') ? $request->string('reason')->toString() : null, $user);
+    }
+
+    /** @return array{needed: bool, answers: list<array<string, mixed>>} the second look at a document (S-1891) */
+    public static function looksOf(Invoice $invoice, Invoices $invoices, User $user): array
+    {
+        $looks = app(SecondLooks::class);
+        $draft = $invoice->isDraft() && $looks->on('invoices');
+
+        return ['needed' => $invoices->needsLook($invoice), 'answers' => $looks->history('invoices', $invoice, $user, $draft ? $invoices->authors($invoice) : [], $draft ? ['finalize' => $invoices->markOf($invoice)] : [])];
     }
 
     /** The hash of everything the person saw, not only the total (BL-035). */
@@ -1169,10 +1220,15 @@ class InvoiceController extends Controller
 
     public function xml(Request $request, string $invoice, Originals $originals, AuditLog $audit): HttpResponse
     {
-        $i = Invoice::query()->findOrFail($invoice);
-        $xml = $i->isDraft() ? null : $originals->xml($i, $this->currentUser($request));
+        return self::xmlFile(Invoice::query()->findOrFail($invoice), $this->currentUser($request), $originals, $audit);
+    }
+
+    /** Shared by the web route and the API: the archived file, checked against its hash. */
+    public static function xmlFile(Invoice $i, User $user, Originals $originals, AuditLog $audit): HttpResponse
+    {
+        $xml = $i->isDraft() ? null : $originals->xml($i, $user);
         abort_unless(is_string($xml), 404);
-        $audit->record('invoices.downloaded', $i, ['number' => $i->number, 'as' => 'xml'], $this->currentUser($request));
+        $audit->record('invoices.downloaded', $i, ['number' => $i->number, 'as' => 'xml'], $user);
 
         return response($xml, 200, ['Content-Type' => 'application/xml', 'Content-Disposition' => 'attachment; filename="'.Numbers::fileName((string) $i->number).'.xml"', 'Cache-Control' => 'private, no-store']);
     }

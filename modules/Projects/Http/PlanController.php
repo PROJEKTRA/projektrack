@@ -88,11 +88,16 @@ class PlanController extends Controller
 
     public function export(Request $request, string $project, Plan $plan, PlanSheet $sheet, Formats $formats): Download
     {
+        return self::file($request, $project, $this->currentUser($request), $plan, $sheet, $formats);
+    }
+
+    /** Shared by the page and the API: without tasks where a token may not read them. */
+    public static function file(Request $request, string $project, User $user, Plan $plan, PlanSheet $sheet, Formats $formats, bool $tasks = true): Download
+    {
         $model = Project::query()->findOrFail($project);
-        $user = $this->currentUser($request);
         $request->validate(['paper' => ['required', Rule::in(array_keys(PlanSheet::PAPERS))], 'landscape' => ['required', 'boolean']]);
-        ['items' => $items, 'links' => $links] = $plan->read($model, $user);
-        $bytes = $sheet->pdf($model->name, $items, $links, $request->string('paper')->toString(), $request->boolean('landscape'), $this->today(), app(TenantLanguages::class)->official(app()->getLocale()), $formats->forDocuments($user)->locale);
+        ['items' => $items, 'links' => $links] = $plan->read($model, $user, $tasks);
+        $bytes = $sheet->pdf($model->name, $items, $links, $request->string('paper')->toString(), $request->boolean('landscape'), self::today(), app(TenantLanguages::class)->official(app()->getLocale()), $formats->forDocuments($user)->locale);
         $name = Str::slug($model->number.' '.$model->name).'.pdf';
 
         return response($bytes, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => "attachment; filename=\"{$name}\"", 'Cache-Control' => 'no-store, private', 'X-Content-Type-Options' => 'nosniff']);
@@ -108,6 +113,9 @@ class PlanController extends Controller
     public static function milestone(Request $request, string $project, ?string $id, Plan $plan, User $user): Milestone
     {
         $model = Project::query()->findOrFail($project);
+        if (is_string($request->input('work_package_id'))) {
+            $request->merge(['work_package_id' => strtolower($request->input('work_package_id'))]);
+        }
         /** @var array<string, mixed> $values */
         $values = $request->validate([
             'name' => ['required', 'string', 'max:191'],
@@ -132,7 +140,7 @@ class PlanController extends Controller
         return $plan->link(Project::query()->findOrFail($project), $request->string('from')->toString(), $request->string('to')->toString(), $request->string('kind')->toString(), $request->integer('lag'), $user);
     }
 
-    private function today(): string
+    private static function today(): string
     {
         return now()->setTimezone(app(TenantContext::class)->current()->timezone)->toDateString();
     }

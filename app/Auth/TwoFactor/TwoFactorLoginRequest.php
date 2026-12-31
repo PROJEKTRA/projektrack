@@ -49,12 +49,12 @@ class TwoFactorLoginRequest extends FortifyRequest
         return parent::challengedUser();
     }
 
-    /** A user deactivated during the challenge (BL-033) has no challenge left. */
+    /** A user deactivated during the challenge (BL-033) has no challenge left, nor has an account nobody signs in with. */
     private function deactivated(): bool
     {
         $id = $this->session()->get('login.id');
 
-        if ($id !== null && User::query()->whereKey($id)->whereNotNull('deactivated_at')->exists()) {
+        if ($id !== null && User::query()->whereKey($id)->first()?->canSignIn() === false) {
             $this->session()->forget(['login.id', 'login.remember', self::STARTED]);
 
             return true;

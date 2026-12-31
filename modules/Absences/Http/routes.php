@@ -105,5 +105,6 @@ Route::prefix('api/v1/absences/overtime')->name('api.v1.absences.overtime.')
     ->controller(OvertimeController::class)
     ->group(function () {
         Route::get('/', 'apiIndex')->middleware('scope:absences:read')->name('index');
+        Route::get('export', 'apiExport')->middleware(['scope:absences:read', 'throttle:20,1'])->name('export');
         Route::put('{person}', 'apiUpdate')->whereUlid('person')->middleware('scope:absences:write')->name('update');
     });

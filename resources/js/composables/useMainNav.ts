@@ -10,16 +10,21 @@ import {
     BadgeCheck,
     BellRing,
     Blocks,
+    Bot,
     BriefcaseBusiness,
     Building2,
     CalendarCheck,
     CalendarDays,
+    CalendarRange,
+    ChartColumn,
     Clock,
+    CloudDownload,
     Coins,
     FileText,
     FolderKanban,
     Globe,
     Handshake,
+    Headset,
     Inbox,
     Landmark,
     KeyRound,
@@ -27,6 +32,7 @@ import {
     LayoutGrid,
     ListChecks,
     ListTodo,
+    Package,
     Palette,
     UserRound,
     Receipt,
@@ -44,6 +50,7 @@ import {
     Webhook,
     Workflow,
     Zap,
+    Table2,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import NotificationController from '@/actions/App/Http/Controllers/NotificationController';
@@ -52,6 +59,8 @@ import LanguageController from '@/actions/App/Http/Controllers/Admin/LanguageCon
 import AuditController from '@/actions/App/Http/Controllers/Admin/AuditController';
 import BrandController from '@/actions/App/Http/Controllers/Admin/BrandController';
 import DoctorController from '@/actions/App/Http/Controllers/Admin/DoctorController';
+import SignInNetworkController from '@/actions/App/Http/Controllers/Admin/SignInNetworkController';
+import UpdateController from '@/actions/App/Http/Controllers/Admin/UpdateController';
 import AddressController from '@/actions/App/Http/Controllers/Admin/AddressController';
 import ExternalSharingController from '@/actions/App/Http/Controllers/Admin/ExternalSharingController';
 import LicenseController from '@/actions/App/Http/Controllers/Admin/LicenseController';
@@ -123,6 +132,36 @@ export function useMainNav() {
                           group: 'work' as const,
                           href: IssueController.index(),
                           icon: ListTodo,
+                      },
+                  ]
+                : []),
+            ...(permissions.includes('servicedesk.view_queues')
+                ? [
+                      {
+                          title: t('servicedesk:module_name'),
+                          group: 'work' as const,
+                          href: '/service-desk',
+                          icon: Headset,
+                      },
+                  ]
+                : []),
+            ...(permissions.includes('product.view')
+                ? [
+                      {
+                          title: t('product:title'),
+                          group: 'work' as const,
+                          href: '/products',
+                          icon: Package,
+                      },
+                  ]
+                : []),
+            ...(anywhere.includes('planning.view')
+                ? [
+                      {
+                          title: t('planning:capacity.title'),
+                          group: 'work' as const,
+                          href: '/planning',
+                          icon: CalendarRange,
                       },
                   ]
                 : []),
@@ -226,6 +265,30 @@ export function useMainNav() {
                       },
                   ]
                 : []),
+            // Of the Business edition (S-2049); each report asks for the rights of its figures.
+            ...(anywhere.includes('controlling.view')
+                ? [
+                      {
+                          title: t('controlling:reports.title'),
+                          group: 'money' as const,
+                          href: '/controlling/reports',
+                          icon: Table2,
+                      },
+                  ]
+                : []),
+            // Of the Business edition (S-1920); also for who has the rights in one project only.
+            ...(['controlling.view', 'invoices.view', 'rates.view_sales'].every(
+                (needed) => anywhere.includes(needed),
+            )
+                ? [
+                      {
+                          title: t('controlling:revenue.title'),
+                          group: 'money' as const,
+                          href: '/controlling/revenue',
+                          icon: ChartColumn,
+                      },
+                  ]
+                : []),
             ...(permissions.includes('dunning.view')
                 ? [
                       {
@@ -324,6 +387,16 @@ export function useMainNav() {
                       },
                   ]
                 : []),
+            ...(permissions.includes('automation_pro.service_actor.manage')
+                ? [
+                      {
+                          title: t('automation_pro:accounts.title'),
+                          group: 'automation' as const,
+                          href: '/automation/accounts',
+                          icon: Bot,
+                      },
+                  ]
+                : []),
             ...(permissions.includes('ai.settings.manage')
                 ? [
                       {
@@ -378,6 +451,12 @@ export function useMainNav() {
                           href: AddressController.index(),
                           icon: Globe,
                       },
+                      {
+                          title: t('core:nav.sign_in_networks'),
+                          group: 'admin' as const,
+                          href: SignInNetworkController.index(),
+                          icon: ShieldCheck,
+                      },
                   ]
                 : []),
             ...(permissions.includes('core.audit.view')
@@ -429,6 +508,12 @@ export function useMainNav() {
                           group: 'admin' as const,
                           href: DoctorController.index(),
                           icon: Stethoscope,
+                      },
+                      {
+                          title: t('core:nav.updates'),
+                          group: 'admin' as const,
+                          href: UpdateController.index(),
+                          icon: CloudDownload,
                       },
                   ]
                 : []),

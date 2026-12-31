@@ -18,6 +18,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
@@ -62,6 +63,12 @@ class AccountingController extends Controller
         return $response;
     }
 
+    #[ApiOperation(summary: 'Issued documents and payments of a period (from, to) as a file for bookkeeping, as the page gives it ("format": csv, xlsx or iif). Amounts are decimals with a point, not minor units as in the export of the list; payments and credits are negative; heads and kinds are words in the language of the person. For a program the entries as JSON are the better way. The period is the fiscal year to date when left out. Every download is audited.', scope: 'invoices:read', permission: 'invoices.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], invalid: true)]
+    public function apiExport(Request $request, Ledger $ledger, AuditLog $audit): HttpResponse
+    {
+        return $this->export($request, $ledger, $audit);
+    }
+
     /** The statement of account of a customer, in its document language. */
     public function statement(Request $request, Ledger $ledger, CompanyDirectory $companies, DocumentBasis $basis, Pdf $pdf, AuditLog $audit): HttpResponse
     {
@@ -103,6 +110,9 @@ class AccountingController extends Controller
         // Sent but empty is a day somebody has not finished, not a period of our choice.
         $request->validate(['from' => ['sometimes', 'required', 'date_format:Y-m-d'], 'to' => ['sometimes', 'required', 'date_format:Y-m-d', ...($request->filled('from') ? ['after_or_equal:from'] : [])]]);
         $to = $request->filled('to') ? $request->string('to')->toString() : $ledger->today();
+        if ($request->filled('from') && $request->string('from')->toString() > $to) {
+            throw ValidationException::withMessages(['from' => __('validation.before_or_equal', ['attribute' => __('validation.attributes.from'), 'date' => $to])]);
+        }
 
         return [$request->filled('from') ? $request->string('from')->toString() : $ledger->fiscalYearStart($to), $to];
     }

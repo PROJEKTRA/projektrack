@@ -662,6 +662,7 @@ const approvals = computed(() => {
         <div class="flex flex-wrap items-start justify-between gap-4">
             <Heading
                 :title="$t('timesheets:title')"
+                about="time"
                 :description="$t('timesheets:description')"
             />
         </div>
@@ -740,6 +741,7 @@ const approvals = computed(() => {
             v-if="packages.length === 0"
             :icon="Clock"
             :title="$t('timesheets:empty')"
+            :description="$t('core:what.time.is')"
         />
         <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">

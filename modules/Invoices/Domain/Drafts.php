@@ -70,7 +70,7 @@ final class Drafts implements InvoiceDrafts
     {
         $decisions = $this->invoices->preview(Invoice::query()->findOrFail($invoiceId))['decisions'];
 
-        return array_values(array_unique(array_map(fn (TaxDecision $d): string => $d->case->value, array_values($decisions))));
+        return array_values(array_unique(array_map(fn (TaxDecision $d): string => "{$d->case->value} {$d->ratePpm}", array_values($decisions))));
     }
 
     public function note(string $invoiceId, string $note, User $actor): void

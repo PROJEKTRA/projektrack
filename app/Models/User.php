@@ -64,12 +64,14 @@ use Laravel\Sanctum\HasApiTokens;
  * @property list<string> $skills
  * @property list<string> $languages
  * @property string|null $department_id gives no right (S-1855)
+ * @property Carbon|null $first_day in the company (S-2034), only for who manages people
+ * @property Carbon|null $last_day
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
 #[Fillable(['name', 'email', 'password', 'locale', 'format_locale', 'timezone'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'first_day', 'last_day'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -130,6 +132,18 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return app(Strings::class)->chain($this->locale ?? $tenantLocale)[0];
     }
 
+    /** Neither somebody who left nor an account that belongs to nobody (ADR-0003, S-2006). */
+    public function canSignIn(): bool
+    {
+        return $this->deactivated_at === null && $this->user_type !== UserType::Service;
+    }
+
+    /** An account that belongs to nobody has no address to write to. */
+    public function routeNotificationForMail(): ?string
+    {
+        return $this->user_type === UserType::Service ? null : $this->email;
+    }
+
     /**
      * Reset links go out from the queue (S-0903), so the request takes as long
      * for a known address as for an unknown one. A deactivated user (BL-033)
@@ -139,7 +153,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
      */
     public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
     {
-        if ($this->deactivated_at !== null) {
+        if (! $this->canSignIn()) {
             $broker = config('fortify.passwords');
             Password::broker(is_string($broker) ? $broker : null)->deleteToken($this);
 
@@ -221,6 +235,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'compact' => 'boolean',
             'skills' => Words::class,
             'languages' => Words::class,
+            'first_day' => 'date',
+            'last_day' => 'date',
         ];
     }
 }

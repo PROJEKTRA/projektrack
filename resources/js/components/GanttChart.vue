@@ -50,8 +50,10 @@ const props = withDefaults(
         today: string;
         linkable?: boolean;
         label: string;
+        /** How far an arrow key moves a bar. By a month it moves only after Enter, and says where it stands. */
+        step?: 'day' | 'month';
     }>(),
-    { links: () => [], linkable: false },
+    { links: () => [], linkable: false, step: 'day' },
 );
 const emit = defineEmits<{
     plan: [item: PlanItem, start: string | null, end: string | null];
@@ -87,6 +89,9 @@ watch(
     () => props.items,
     () => (sent.value = null),
 );
+// Moved with the keys and not confirmed yet.
+const pending = ref<{ item: PlanItem; from: number; to: number } | null>(null);
+const said = ref('');
 
 const range = computed(() => frame(props.items, props.today, props.zoom));
 const columns = computed(() =>
@@ -121,9 +126,11 @@ const bars = computed<Bar[]>(() =>
         const mine =
             held.value?.item.key === item.key
                 ? held.value
-                : sent.value?.key === item.key
-                  ? sent.value
-                  : null;
+                : pending.value?.item.key === item.key
+                  ? pending.value
+                  : sent.value?.key === item.key
+                    ? sent.value
+                    : null;
         const from = mine?.from ?? dayNumber(item.from);
         const to = mine?.to ?? dayNumber(item.to);
         const y = i * ROW + ROW / 2;
@@ -283,12 +290,78 @@ function drop(): void {
 const movable = () =>
     bars.value.some((b) => b.row.item.editable && !b.row.item.summary);
 noteKeys([
-    { keys: ['←', '→'], text: 'core:keys.gantt_move', on: movable },
+    {
+        keys: ['←', '→'],
+        text:
+            props.step === 'month'
+                ? 'core:keys.gantt_month'
+                : 'core:keys.gantt_move',
+        on: movable,
+    },
     { keys: ['Shift', '←', '→'], text: 'core:keys.gantt_end', on: movable },
 ]);
 
+/** The same day of another month, or its last one. */
+function monthOn(day: number, by: number): number {
+    const at = new Date(day * 86400000);
+    const last = new Date(
+        Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + by + 1, 0),
+    );
+
+    return (
+        Date.UTC(
+            last.getUTCFullYear(),
+            last.getUTCMonth(),
+            Math.min(at.getUTCDate(), last.getUTCDate()),
+        ) / 86400000
+    );
+}
+
+/** Moves by a month and waits: Enter keeps it, Escape takes it back. */
+function nudgeMonth(e: KeyboardEvent, bar: Bar, by: number): void {
+    const { item } = bar.row;
+    const now = pending.value?.item.key === item.key ? pending.value : null;
+
+    if (e.key === 'Enter' && now) {
+        e.preventDefault();
+        pending.value = null;
+        said.value = t('core:gantt.kept', {
+            name: item.name,
+            days: days(item, now.from, now.to),
+        });
+        send(item, now.from, now.to);
+    } else if (e.key === 'Escape' && now) {
+        e.preventDefault();
+        letGo();
+        said.value = t('core:gantt.back', { name: item.name });
+    } else if (by) {
+        e.preventDefault();
+        const to = monthOn(bar.to, by);
+        const from = e.shiftKey ? bar.from : monthOn(bar.from, by);
+        pending.value = { item, from, to: Math.max(from, to) };
+        said.value = t('core:gantt.moved', {
+            name: item.name,
+            days: days(item, from, Math.max(from, to)),
+        });
+    }
+}
+
+function letGo(): void {
+    pending.value = null;
+}
+
 function nudge(e: KeyboardEvent, bar: Bar): void {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+
+    if (
+        props.step === 'month' &&
+        bar.row.item.editable &&
+        !bar.row.item.summary
+    ) {
+        nudgeMonth(e, bar, (step ?? 0) * (rtl.value ? -1 : 1));
+
+        return;
+    }
 
     if (!step || !bar.row.item.editable || bar.row.item.summary) {
         return;
@@ -409,6 +482,14 @@ const DATE =
         class="relative max-h-[75vh] overflow-auto rounded-lg border"
         data-test="gantt"
     >
+        <p
+            v-if="step === 'month'"
+            class="sr-only"
+            role="status"
+            data-test="gantt-said"
+        >
+            {{ said }}
+        </p>
         <div class="flex w-max min-w-full">
             <table
                 class="sticky start-0 z-20 border-e bg-background text-sm"
@@ -662,6 +743,7 @@ const DATE =
                         :aria-label="`${b.row.item.name}, ${days(b.row.item, b.from, b.to)}`"
                         :data-test="`bar-${b.row.item.key}`"
                         @keydown="nudge($event, b)"
+                        @blur="letGo"
                         @touchstart="hold($event, b)"
                     >
                         <title>

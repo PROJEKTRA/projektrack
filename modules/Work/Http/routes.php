@@ -69,6 +69,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:work', 'access:self'])->pr
             Route::delete('/', 'destroy')->name('destroy');
             Route::post('restore', 'restore')->name('restore');
             Route::post('move', 'move')->name('move');
+            Route::post('approval', 'ask')->middleware('throttle:30,1')->name('approval');
             Route::post('rank', 'rank')->name('rank');
             Route::post('drop', 'drop')->name('drop');
             Route::put('watch', 'watch')->name('watch');
@@ -113,6 +114,7 @@ Route::prefix('api/v1/tasks')->name('api.v1.work.')
                 Route::get('settings', 'settings')->name('settings');
             });
             Route::get('{issue}', 'show')->whereUlid('issue')->name('show');
+            Route::get('{issue}/files/{file}', 'file')->whereUlid(['issue', 'file'])->name('files.show');
         });
         Route::middleware('scope:work:write')->group(function () {
             Route::middleware('permission:work.view,anywhere')->group(function () {
@@ -143,9 +145,12 @@ Route::prefix('api/v1/tasks')->name('api.v1.work.')
                 Route::delete('/', 'destroy')->name('destroy');
                 Route::post('restore', 'restore')->name('restore');
                 Route::post('move', 'move')->name('move');
+                Route::post('approval', 'ask')->middleware('throttle:30,1')->name('approval');
                 Route::post('rank', 'rank')->name('rank');
                 Route::post('drop', 'drop')->name('drop');
+                Route::put('watch', 'watch')->name('watch');
                 Route::post('comments', 'comment')->name('comments.store');
+                Route::put('comments/{comment}', 'editComment')->name('comments.update');
                 Route::delete('comments/{comment}', 'removeComment')->name('comments.destroy');
                 Route::delete('history/{event}', 'emptyEvent')->name('history.destroy');
                 Route::post('checks', 'addCheck')->name('checks.store');

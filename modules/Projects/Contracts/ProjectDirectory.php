@@ -52,6 +52,9 @@ interface ProjectDirectory
     /** @return array{id: string, number: string, project_id: string, budget_minutes: int|null}|null */
     public function contract(string $id): ?array;
 
+    /** @return list<string> ids of the contracts of a project with an agreed price: their hours are not billed one by one */
+    public function agreedContracts(string $projectId): array;
+
     /**
      * Retainer and maintenance contracts, for their monthly invoice (S-1722): with ids those contracts
      * whatever their status, without them every active one, by number.
@@ -60,6 +63,14 @@ interface ProjectDirectory
      * @return array<string, array{id: string, number: string, company_id: string, active: bool, start_date: string|null, end_date: string|null}> by id
      */
     public function retainers(?array $ids = null): array;
+
+    /**
+     * Contracts of every type, by number: with ids those, whatever their status (S-1899).
+     *
+     * @param  list<string>|null  $ids
+     * @return array<string, array{id: string, number: string, company_id: string, active: bool, start_date: string|null, end_date: string|null}> by id
+     */
+    public function contracts(?array $ids = null): array;
 
     /**
      * What a service report of a project can be made for (S-0953): its work packages

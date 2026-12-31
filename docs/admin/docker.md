@@ -29,12 +29,14 @@ Preparing a new server step by step (host, DNS, edge proxy, mail, staging): [ser
 
 ## First installation
 
-1. Get the image. Verify the first signed release (`docs/admin/releases.md`) and use the image named in its `image.txt`. Before that exists, build it from the repository root: `docker build -f deploy/docker/Dockerfile -t projektrack:local .`
+1. Get the release. Unpack the verified ZIP (`docs/admin/releases.md`) and put `SHA256SUMS`, `SHA256SUMS.sig` and `projektrack-X.Y.Z.image.txt` of the same release into an empty folder. Before a signed release exists, build the image from the repository root: `docker build -f deploy/docker/Dockerfile -t projektrack:local .`
 2. In `deploy/docker/`, write the secrets once:
 
    ```
-   ./setup.sh --domain app.example.com --email ops@example.com --image projektrack:local
+   ./setup.sh --domain app.example.com --email ops@example.com --release /path/to/folder
    ```
+
+   It checks the signature with the keys of the ZIP (`resources/release/public-keys.txt`) and takes the image named there. If the image does not fit its signature, nothing is written or started. An image you built yourself has no signature: give it with `--image projektrack:local` instead of `--release`.
 
    This writes `.env` and `backup-identity.txt` (both readable by you only), and the folder `backups/`. Every secret is generated; the script refuses to overwrite an existing `.env`. If the network `172.31.240.0/24` is in use on the host, add `--network 10.99.7` (the first three parts of a free private /24 network). Build from a clean checkout: everything in the folder that is not excluded ends up in the image.
 3. Enter the mail server in the `MAIL_` lines of `.env`. The default is implicit TLS on port 465 (`MAIL_SCHEME=smtps`). If the host cannot reach port 465 (some providers block it on new servers), use STARTTLS: `MAIL_SCHEME=smtp` and `MAIL_PORT=587`, and keep `MAIL_REQUIRE_TLS=true`, so mail is refused rather than sent readable when the TLS offer is stripped on the way. `projektrack:tenant:create` refuses to run while no mail server is set.
@@ -53,7 +55,18 @@ Preparing a new server step by step (host, DNS, edge proxy, mail, staging): [ser
 
 The certificate is published in Certificate Transparency logs; choose an unobvious host name (infrastructure profiles section 7).
 
-Publish an A record only, no AAAA record. The stack network is IPv4; Docker would pass IPv6 visitors on with one shared internal address, so sign-in limits would count all of them as one visitor.
+A server with IPv6: see [Visitors over IPv6](#visitors-over-ipv6) before you publish an AAAA record.
+
+## Visitors over IPv6
+
+Sign-in limits, the audit log and the sign-in networks need the real address of each visitor. With the file `compose.ipv6.yaml` the network of the stack has IPv6 too, and a visitor over IPv6 keeps the own address. The line `COMPOSE_FILE=compose.yaml:compose.ipv6.yaml` in `.env` chooses it; `setup.sh` writes it when the server has a way to the internet over IPv6. Before you publish an AAAA record beside the A record, read the point about the sign-in networks below.
+
+- **An instance that runs already:** run `docker compose down`, put the line `COMPOSE_FILE=compose.yaml:compose.ipv6.yaml` into `.env`, then `docker compose up -d`: Docker changes a network only when it makes it anew. Your data stays. Behind the edge proxy leave the `.env` of the instance as it is and put the same line into `deploy/edge/.env`. The network `edge` can be made anew only while no other application uses it, so first run `docker compose down` in the folder of each application, then in `deploy/edge/`, add the line, and start them again in the opposite order. To switch IPv6 off again, do the same without `:compose.ipv6.yaml`.
+- **A server without IPv6, or IPv6 switched off in Docker** (`"ip6tables": false` in `/etc/docker/daemon.json`): leave `compose.ipv6.yaml` out and publish an A record only, no AAAA record. Docker would pass visitors over IPv6 on with the one address of its own gateway: one person with wrong passwords would lock out all of them, and a list of sign-in networks would let in everybody or nobody.
+- **Lists of sign-in networks (Admin > Sign-in networks):** browsers prefer IPv6. If a company lets people in from its IPv4 addresses only, the whole office is shut out as soon as the AAAA record is there. So first ask every company with such a list to add its IPv6 network, usually a /56 or /48 from its provider; the page suggests the /64 of the person who looks. A single IPv6 address is no good in a list, because devices change it by themselves, often every day. If somebody is shut out all the same, see [Nobody gets in after the office got a new address](#nobody-gets-in-after-the-office-got-a-new-address).
+- **People who come from the inside with IPv6 addresses of a private network (`fc00::/7`):** Projektrack takes such an address for the gateway of Docker and warns. If your people really come with one, name only the networks of Docker in `.env`, for example `PROXY_NETWORKS=172.31.240.0/24` (in edge mode also `,172.31.250.0/24`), and the system check stays quiet.
+
+The system check warns when a sign-in of the last day came with an address of the internal networks (`PROXY_NETWORKS`, set by `compose.yaml`), and while your own address arrives like that, the sign-in networks cannot be switched on. The application believes only the proxy (`PROXY_IP`, and `EDGE_PROXY_IP` in edge mode) when it names the address of a visitor, over IPv4 and IPv6 alike; what a visitor writes into such a header counts for nothing.
 
 ## Several applications on one server (edge proxy)
 
@@ -61,7 +74,7 @@ By default the stack owns ports 80 and 443. To run Projektrack at `app.example.c
 
 On a fresh Ubuntu host (requirements as above):
 
-1. DNS: an A record for every host name (for example `app.example.com` and `other.example.com`) pointing to the host. No AAAA record, as above.
+1. DNS: an A record for every host name (for example `app.example.com` and `other.example.com`) pointing to the host. For IPv6 see [Visitors over IPv6](#visitors-over-ipv6).
 2. Start the edge stack once, in `deploy/edge/`:
 
    ```
@@ -87,6 +100,33 @@ A second Projektrack instance on the same host: a second copy of the release in 
 Warning: set `COMPOSE_PROJECT_NAME` in the `.env` of the second instance before its first `docker compose up`. Without it, the second instance uses the project name `projektrack` and takes over the containers and volumes of the default instance.
 
 An existing instance moves to edge mode like this: free the ports with `docker compose stop proxy` in `deploy/docker/`, do steps 2 and 3, add the three lines `COMPOSE_FILE`, `EDGE_PROXY_IP` and `EDGE_ALIAS` to its `.env` as `setup.sh --edge` writes them, and run `docker compose up -d` in `deploy/docker/`.
+
+## Limits and rights of each part
+
+Every part may use only so much memory, so many processors and so many processes. One that wants more is stopped and started again by itself, and the others go on. The values are upper limits that fit a server with 4 GB; to change one, put the line into `.env` and run `docker compose up -d`. Together they come to about 4.75 GB, without `clamav`, `validator` and a second instance: the limits hold back one part that fails, but not several that grow at the same moment. On a server with 4 GB that also carries staging, keep some swap and look at `docker stats` now and then.
+
+| Part | Memory | Processors | Processes |
+|---|---|---|---|
+| `proxy` | `PROXY_MEMORY=256m` | `PROXY_CPUS=1` | `PROXY_PIDS=200` |
+| `app` | `APP_MEMORY=1536m` | `APP_CPUS=2` | `APP_PIDS=300` |
+| `worker`, `scheduler`, `migrate`, `backup`, `restore`, `snapshot`, each | `JOB_MEMORY=512m` | `JOB_CPUS=1` | `JOB_PIDS=200` |
+| `db` | `DB_MEMORY=1g` | `DB_CPUS=2` | `DB_PIDS=500` |
+| `redis` | `REDIS_MEMORY=512m` | `REDIS_CPUS=1` | `REDIS_PIDS=100` |
+| `clamav` | `CLAMAV_MEMORY=4g` | `CLAMAV_CPUS=1` | `CLAMAV_PIDS=200` |
+| `validator` | `VALIDATOR_MEMORY=1g` | `VALIDATOR_CPUS=1` | `VALIDATOR_PIDS=200` |
+| `edge` (in `deploy/edge/.env`) | `EDGE_MEMORY=256m` | `EDGE_CPUS=1` | `EDGE_PIDS=200` |
+
+A server with one processor: Docker refuses more processors than there are, so set `APP_CPUS=1` and `DB_CPUS=1`.
+
+**The cache when it is full.** It takes at most `REDIS_MAXMEMORY` (256 MB), half of its part, because writing its file anew can need as much again. When that is reached it drops nothing, neither locks of the sign-in nor waiting jobs, but takes nothing new: nobody can sign in, no mail and no other job is accepted, and pages can fail until there is room. The system check warns when it is four fifths full. For more room put both lines into `.env`, for example `REDIS_MEMORY=1g` and `REDIS_MAXMEMORY=512mb`, and run `docker compose up -d`.
+
+Rights that stay, and why:
+
+- `proxy` and `edge`: `NET_BIND_SERVICE`, to answer on the ports 80 and 443.
+- `clamav`: `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `SETGID` and `SETUID`; it starts as root and hands over to its own user.
+- All others, the database and the cache too: none. They do not start as root, no part can gain a right later, and their file system cannot be written. The database writes only to its data, its folder for temporary files and the folder of its socket, the cache only to its data.
+
+Every image is named with its digest, so nobody can put another one in its place. That also means that `docker compose pull` brings no repaired web server, database or cache any more: these come with the files of each release, see [Updates](#updates).
 
 ## E-invoices by the official rules
 
@@ -182,6 +222,21 @@ Rehearse monthly on a scratch host, and restore the same way after a loss. CI ru
 
 Targets for managed instances: RPO 6 hours, RTO 4 hours (business hours).
 
+## Nobody gets in after the office got a new address
+
+A company can let people in from its own networks only (**Admin** > **Sign-in networks**). When its address changes, set `SIGN_IN_ADDRESSES=off` in `.env` and run `docker compose up -d`. Everybody then gets in again, in every company of this installation. Correct the list, take the line out again, and the lists count as before; the system check warns until then. Behind a proxy the lists work only when exactly this proxy is named in `TRUSTED_PROXIES`.
+
+## When somebody else knows `APP_KEY`
+
+The key comes from `.env` beside `compose.yaml`, so you change it there:
+
+1. Make a backup. In `.env`, copy the value of `APP_KEY` to `APP_PREVIOUS_KEYS` (add the line; more keys are separated by commas), and put a new one into `APP_KEY`: `echo "base64:$(openssl rand -base64 32)"`.
+2. `docker compose up -d`
+3. `docker compose exec app php artisan projektrack:key:rotate --values-only --sign-out`. Without `--sign-out` people stay signed in.
+4. Ten minutes later run it once more with `--values-only` alone.
+
+What stays, what ends and which copies to keep: see the same heading in [plain-hosting.md](plain-hosting.md).
+
 ## Logs
 
 Containers log to Docker (`docker compose logs`), rotated at 10 x 10 MB per container. No log contains request paths, because paths can carry one-time tokens (password reset, shared links): access logs leave them out, Nginx logs only critical errors and Caddy's request error entries are switched off. For 90-day retention on managed instances, ship the Docker logs to the host's journal.
@@ -207,6 +262,16 @@ If a step fails, it restores the snapshot, starts the previous version, checks i
 
 If the new version is healthy but a service does not start afterwards, there is no rollback any more, because users may already have written data; the command says so.
 
+**After every update, copy the files too.** Copy `deploy/docker/` and `deploy/edge/` from the verified release ZIP over yours and run `docker compose up -d` in each of the two folders you use, then `docker compose restart proxy` (in `deploy/edge/`: `docker compose restart edge`), so that the proxy reads its new files. Your `.env`, `backup-identity.txt`, `backups/` and site files stay. The versions of the web server, the database and the cache are in these files, and `./projektrack update` replaces only the image of Projektrack: whoever leaves the files as they are keeps every hole that is found in the other parts. Own changes to `compose.yaml` belong into a file of their own that `COMPOSE_FILE` names as well.
+
+### Before you update to 0.31
+
+- **Copy the new files of `deploy/docker/`** (and `deploy/edge/`) from the verified release ZIP, best right after the update; before it works too. The limits, the few rights of the database and the cache, the digests and IPv6 are in these files; `./projektrack update` replaces the image only. Without them everything runs as before, but nothing of this is there, and the system check does not notice when visitors come with the address of a gateway. Then run `docker compose up -d`, which makes the parts anew with your data.
+- **Your `.env` stays as it is.** Every new setting has a value without it. An own `CADDY_IMAGE`, `MARIADB_IMAGE`, `VALKEY_IMAGE`, `CLAMAV_IMAGE` or `VALIDATOR_IMAGE` still counts; without one you get the image with its digest. Did you change `EDGE_SUBNET` in `deploy/edge/.env`? Then put the same line into the `.env` of the instance, so the system check knows that network.
+- **A server with one processor:** put `APP_CPUS=1` and `DB_CPUS=1` into `.env` before `docker compose up -d`; Docker refuses more processors than there are.
+- **A volume you once copied by hand:** the database and the cache no longer start as root, so they do not repair the owner of their files any more. If one of them does not start and names missing rights, give it its files back: `docker compose run --rm --no-deps --user 0:0 --cap-add CHOWN --cap-add DAC_OVERRIDE --entrypoint chown db -R mysql:mysql /var/lib/mysql`, and for the cache the same with `redis -R valkey:valkey /data`.
+- **Visitors over IPv6:** see [Visitors over IPv6](#visitors-over-ipv6). It stays off until you switch it on.
+
 ### Before you update to 0.24
 
 - **Deleted tasks and comments go for good.** From 0.24 on they are removed 90 days after they were deleted. The first run, in the night after the update, removes everything that was deleted more than 90 days ago, however old it is. That cannot be undone. Does somebody still need a deleted task or comment? Copy a backup from before the update off the host, because older folders are removed after 14 days; only there it still exists. Tasks with booked time keep their number and title, but lose description, comments and files.
@@ -228,7 +293,7 @@ The snapshot holds unencrypted data, like the database volume. Exclude the volum
 The names `projektrack-update-snapshot`, `projektrack-update-migrate` and `projektrack_snapshot` carry the project name. For an instance with `COMPOSE_PROJECT_NAME=<name>` in its `.env`, they are `<name>-update-snapshot`, `<name>-update-migrate` and `<name>_snapshot`.
 
 Pre-releases such as `0.9.0-rc1` count as older than `0.9.0` and can be installed like any signed release.
-The command does not update the files in `deploy/docker/` themselves; take those from the release ZIP when its notes say so, after verifying it (`docs/admin/releases.md`). It replaces the image only (`PROJEKTRACK_IMAGE` in `.env`). A new `compose.yaml` or `clamd.conf` therefore reaches your instance only when you copy it yourself: for the release 0.16.0 that is needed before `UPLOAD_CLAMD` and the profile `scan` work (see below). Keep your own changes to `compose.yaml` in mind when you copy.
+The command does not update the files in `deploy/docker/` themselves; take those from the verified release ZIP after each update (see above and `docs/admin/releases.md`). It replaces the image only (`PROJEKTRACK_IMAGE` in `.env`). A new `compose.yaml` or `clamd.conf` therefore reaches your instance only when you copy it yourself: for the release 0.16.0 that is needed before `UPLOAD_CLAMD` and the profile `scan` work (see below). Keep your own changes to `compose.yaml` in mind when you copy.
 
 ## Virus scan of uploads (optional)
 
@@ -246,7 +311,7 @@ The scanner sits on its own network, which the web application, the worker and t
 
 | Command | Does |
 |---|---|
-| `./projektrack install --domain ... --email ... --image ...` | Writes the secrets (`setup.sh`) |
+| `./projektrack install --domain ... --email ... --release <folder>` | Checks the signature of the image and writes the secrets (`setup.sh`) |
 | `./projektrack backup` | One encrypted backup now |
 | `./projektrack restore <backup>` | Restores a backup into an empty instance and starts it |
 | `./projektrack update <folder>` | Update with automatic rollback |
@@ -264,3 +329,4 @@ Commands of the application run in the `app` container: `docker compose exec app
 | `projektrack:quotes:reminders` | Tells before a sent quote runs out. The `scheduler` runs it daily. |
 | `projektrack:work:prune` | Removes tasks and comments for good that were deleted more than 90 days ago. The `scheduler` runs it daily. |
 | `projektrack:addresses:look` | Tells administrators when an own address leads elsewhere at two looks in a row. The `scheduler` runs it on Mondays. |
+| `projektrack:servicedesk:clocks` | Tells who has a request that its target is about to run out or has run out. The `scheduler` runs it every minute. |

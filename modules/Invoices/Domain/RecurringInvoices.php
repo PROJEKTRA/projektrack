@@ -172,10 +172,23 @@ final class RecurringInvoices
             $invoice = $this->invoices->draft($plan->company_id, $from->toDateString(), $to->toDateString(), $plan->lines, null);
             $invoice->update(['contract_number' => $plan->contract_id === null ? null : $this->projects->contract($plan->contract_id)['number'] ?? null, 'recurring_invoice_id' => $plan->id, 'billed_in_advance' => $plan->in_advance]);
             $plan->update(['periods_done' => $plan->periods_done + 1, 'problem' => null]);
+            // Whoever may say yes is asked at once; what is still missing is asked about later, by a person (S-1891).
+            if ($this->invoices->needsLook($invoice->refresh())) {
+                DB::afterCommit(fn () => $this->askLook($invoice));
+            }
             $this->audit->record('invoices.recurring_drafted', $invoice, ['recurring_invoice' => $plan->id, 'title' => $plan->title, 'from' => $from->toDateString(), 'to' => $to->toDateString()]);
 
             return $plan->created_by;
         }, 3);
+    }
+
+    private function askLook(Invoice $invoice): void
+    {
+        try {
+            $this->invoices->askLook($invoice, 'finalize', ['seen' => (string) $this->invoices->preview(clone $invoice)['seen']], null);
+        } catch (ValidationException) {
+            // The draft shows what is missing, and that nobody was asked yet.
+        }
     }
 
     /** A new plan names only an active retainer or maintenance contract of its own client, one plan per contract (S-1722). */

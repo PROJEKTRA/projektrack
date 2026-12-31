@@ -26,7 +26,7 @@ final class NoDaysOff implements DaysOff, PublicHolidays
     public function workingDays(string $userId, string $from, string $to): array
     {
         $days = [];
-        for ($day = CarbonImmutable::parse($from, 'UTC'); $day->toDateString() <= $to; $day = $day->addDay()) {
+        for ($day = CarbonImmutable::parse($from, 'UTC'); $day->year < 10000 && $day->toDateString() <= $to; $day = $day->addDay()) {
             if (! $day->isWeekend()) {
                 $days[] = $day->toDateString();
             }

@@ -29,6 +29,7 @@ use App\Auth\TwoFactor\TwoFactorLoginRequest;
 use App\Auth\UniformPasswordResetLinkResponse;
 use App\Http\Middleware\RequireRecentConfirmation;
 use App\Models\User;
+use App\SharedLinks\SharedLinks;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -181,10 +182,10 @@ class FortifyServiceProvider extends ServiceProvider
         });
 
         // Per address: App\Auth\LoginThrottle (progressive lock). Per IP: 20 per
-        // minute, against spraying many addresses (security baseline section 2).
-        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(20)->by('ip:'.$request->ip()));
+        // minute, against spraying many addresses (security baseline section 2). IPv6 by /64 (S-1950).
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(20)->by('ip:'.SharedLinks::limitKey($request->ip())));
 
         // The question for a passkey tries nothing yet, so it uses up no sign-in of the same address.
-        RateLimiter::for('passkey-question', fn (Request $request) => Limit::perMinute(60)->by('ip:'.$request->ip()));
+        RateLimiter::for('passkey-question', fn (Request $request) => Limit::perMinute(60)->by('ip:'.SharedLinks::limitKey($request->ip())));
     }
 }

@@ -17,7 +17,9 @@ use Modules\Projects\Contracts\ContractRates;
 use Modules\Projects\Domain\BudgetAccess;
 use Modules\Projects\Domain\Categories;
 use Modules\Projects\Domain\Contract;
+use Modules\Projects\Domain\Explanations;
 use Modules\Projects\Domain\Figures;
+use Modules\Projects\Domain\HealthRules;
 use Modules\Projects\Domain\Progress;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectFields;
@@ -34,6 +36,8 @@ use Modules\Projects\Domain\WorkPackageRole;
  * projects.budget.view; sales values, cost and invoiced figures as Figures
  * decides (rates.view_sales, rates.view_cost, invoices.view, and for an API
  * token rates:read and invoices:read).
+ *
+ * @phpstan-import-type Light from HealthRules
  */
 final class ProjectView
 {
@@ -45,6 +49,8 @@ final class ProjectView
         private readonly BudgetAccess $budgets,
         private readonly ContractBilling $billing,
         private readonly ContractRates $rates,
+        private readonly HealthRules $health,
+        private readonly Explanations $explanations,
     ) {}
 
     /**
@@ -59,19 +65,23 @@ final class ProjectView
 
         $may = $user === null ? [] : $this->budgets->of($user, array_map(fn (Project $p): string => $p->id, $projects));
 
+        $lights = $user === null ? [] : $this->health->lights(array_values(array_filter($projects, fn (Project $p): bool => $may[$p->id])), $booked, $user);
         $custom = $user === null ? [] : $this->fields->values(array_map(fn (Project $p): string => $p->id, $projects), $this->fields->visible($user, null));
 
         return array_map(fn (Project $p): array => [
             ...$p->only(['id', 'number', 'name', 'status', 'billing_model']),
             'company' => $names[$p->company_id] ?? '',
             'booked_minutes' => $booked[$p->id] ?? 0,
-            ...self::budget($p, $booked[$p->id] ?? 0, $may[$p->id] ?? false),
+            ...self::budget($p, $lights[$p->id] ?? null),
             ...($user === null ? [] : ['fields' => (object) ($custom[$p->id] ?? [])]),
         ], $projects);
     }
 
-    /** @return array<string, mixed> */
-    public function details(Project $project, User $user): array
+    /**
+     * @param  bool  $explain  also how the figures are made and what is missing (S-2045)
+     * @return array<string, mixed>
+     */
+    public function details(Project $project, User $user, bool $explain = false): array
     {
         $booked = $this->time->minutesByWorkPackage($project->id);
         $names = User::query()->whereIn('id', ProjectMember::query()->where('project_id', $project->id)->select('user_id'))->get()->keyBy('id');
@@ -128,9 +138,20 @@ final class ProjectView
             $rows[$id]['including_children'] = $sums;
         }
 
+        $line = ['booked_minutes' => $this->time->minutesByProject([$project->id])[$project->id] ?? 0, ...$figures['project']];
+        $explained = [];
+        if ($explain) {
+            $own = [];
+            foreach ($packages as $p) {
+                $own[$p->id] = ['planned_minutes' => $p->planned_minutes, 'booked_minutes' => $booked[$p->id] ?? 0, ...($figures['packages'][$p->id] ?? [])];
+            }
+            $explained = ['explained' => $this->explanations->of($project, $user, array_values($packages->all()), $own, $figures['contracts'], $line)];
+        }
+
         return [
+            ...$explained,
             ...$this->rows([$project])[0],
-            ...self::budget($project, $this->time->minutesByProject([$project->id])[$project->id] ?? 0, $this->budgets->of($user, [$project->id])[$project->id]),
+            ...self::budget($project, $this->budgets->of($user, [$project->id])[$project->id] ? $this->health->lights([$project], $this->time->minutesByProject([$project->id]), $user)[$project->id] : null),
             'company_id' => $project->company_id,
             'rate_missing' => $rateMissing,
             'currency' => $project->currency,
@@ -156,27 +177,28 @@ final class ProjectView
                 'start_date' => $c->start_date?->toDateString(),
                 'end_date' => $c->end_date?->toDateString(),
                 'fields' => (object) ($custom['contract'][$c->id] ?? []),
-                ...(isset($quotas[$c->id]) ? ['quotas' => $quotas[$c->id]] : []),
+                ...(isset($quotas[$c->id]) ? ['quotas' => $quotas[$c->id], 'not_running' => app(RoleQuotas::class)->notRunning($c)] : []),
                 'totals' => $figures['contracts'][$c->id] ?? [],
                 'invoice_url' => $setUp[$c->id] ?? null,
                 'rates' => $inForce[$c->id] ?? null,
             ])->all(),
             'work_packages' => array_values($rows),
+            // Plan and actual of the whole project (S-1917).
+            'totals' => $line,
             'wbs_seen' => WorkBreakdown::order($packages),
         ];
     }
 
     /**
-     * The hour budget and the health that follows from it, only for those who may see the
+     * The hour budget, the health and why it is so (S-1921), only for those who may see the
      * budget of the project (BL-124): left out, never blanked.
      *
-     * @return array<string, int|string|null>
+     * @param  Light|null  $light  null without that right
+     * @return array<string, mixed>
      */
-    private static function budget(Project $project, int $booked, bool $may): array
+    private static function budget(Project $project, ?array $light): array
     {
-        return $may
-            ? ['budget_minutes' => $project->budget_minutes, 'health' => $project->health($booked)]
-            : [];
+        return $light === null ? [] : ['budget_minutes' => $project->budget_minutes, 'health' => $light['health'], 'health_reasons' => $light['reasons'], 'health_unknown' => $light['unknown']];
     }
 
     public function roleName(?ProjectRole $role): string

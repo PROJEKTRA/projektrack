@@ -83,6 +83,11 @@ it('makes one draft per period, however often it runs', function () {
     expect(recRun())->toBe(['2027-01-01 2027-01-31', '2027-02-01 2027-02-28']);
 });
 
+it('keeps the company under its own identifier when it is sent in capitals (reviews of 0.31)', function () {
+    recSave(['company_id' => strtoupper($this->company->id)])->assertSessionHasNoErrors();
+    expect(RecurringInvoice::query()->sole()->company_id)->toBe($this->company->id);
+});
+
 it('bills after the period on the day after its last', function () {
     recSave(['in_advance' => false])->assertSessionHasNoErrors();
     expect(recRun())->toBe([]);

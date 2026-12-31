@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
 import { blank } from '../types';
 import type { Action, Step, Trigger } from '../types';
+import LockedFields from './LockedFields.vue';
 import SettingFields from './SettingFields.vue';
 
 /** Steps in order; a step can hold steps of its own. */
@@ -25,11 +26,12 @@ const steps = defineModel<Step[]>({ required: true });
 
 const possible = computed(() =>
     props.actions.filter(
-        (a) => a.items === null || a.items === props.trigger.items,
+        (a) =>
+            !a.locked && (a.items === null || a.items === props.trigger.items),
     ),
 );
-const settings = (step: Step) =>
-    props.actions.find((a) => a.key === step.do)?.settings ?? [];
+const action = (step: Step) => props.actions.find((a) => a.key === step.do);
+const settings = (step: Step) => action(step)?.settings ?? [];
 
 function offered(step: Step) {
     return [
@@ -38,7 +40,15 @@ function offered(step: Step) {
             : []),
         ...possible.value.map((a) => ({ value: a.key, text: t(a.label) })),
         ...(step.do !== '' && !possible.value.some((a) => a.key === step.do)
-            ? [{ value: step.do, text: t('automation:gone') }]
+            ? [
+                  {
+                      value: step.do,
+                      text: t(
+                          (action(step)?.locked && action(step)?.label) ||
+                              'automation:gone',
+                      ),
+                  },
+              ]
             : []),
     ];
 }
@@ -72,6 +82,7 @@ function shift(index: number, by: number): void {
         <ol class="space-y-3">
             <li
                 v-for="(step, i) in steps"
+                :id="`${path}.${i}`"
                 :key="i"
                 class="grid gap-4 rounded-lg border p-4 sm:grid-cols-2"
                 data-test="step"
@@ -112,7 +123,17 @@ function shift(index: number, by: number): void {
                         ><X class="size-4" aria-hidden="true"
                     /></Button>
                 </div>
+                <LockedFields
+                    v-if="action(step)?.locked"
+                    :settings="settings(step)"
+                    :values="step.settings"
+                    :path="`${path}.${i}.settings`"
+                    :errors="errors"
+                    :trigger="trigger"
+                    :actions="actions"
+                />
                 <SettingFields
+                    v-else
                     v-model="step.settings"
                     :settings="settings(step)"
                     :path="`${path}.${i}.settings`"

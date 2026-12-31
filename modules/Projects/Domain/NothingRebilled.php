@@ -16,4 +16,14 @@ final class NothingRebilled implements RebilledExpenses
     {
         return ['count' => 0, 'minor' => 0, 'other' => 0];
     }
+
+    public function approvedOf(array $projectIds, string $currency): array
+    {
+        return [];
+    }
+
+    public function own(array $projectIds, string $currency, ?string $countedFrom, ?string $from = null, ?string $to = null): array
+    {
+        return [];
+    }
 }

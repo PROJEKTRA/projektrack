@@ -10,20 +10,27 @@ use App\Authorization\RoleManager;
 use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDelivery;
+use Modules\Invoices\Domain\InvoiceDesignVersion;
 use Modules\Invoices\Domain\InvoicePayment;
 use Modules\Invoices\Domain\Invoices;
+use Modules\Invoices\Domain\SalesTaxes;
+use Modules\Invoices\Domain\SalesTaxRate;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
@@ -509,10 +516,9 @@ it('previews unsaved changes over the API with the write scope, storing nothing'
     // S-1800: its total the same way.
     $this->postJson("/api/v1/invoices/{$draft->id}/draft-totals", $body)->assertOk()->assertJsonPath('line_nets', [20000])->assertJsonPath('net_minor', 20000)->assertJsonPath('gross_minor', 23800);
     iaApi(iaToken($this->controller, ['invoices:read']))->postJson("/api/v1/invoices/{$draft->id}/draft-totals", $body)->assertForbidden();
-    iaApi($write);
 
     iaIssue($draft);
-    $this->postJson("/api/v1/invoices/{$draft->id}/draft-preview", $body)->assertNotFound();
+    iaApi($write)->postJson("/api/v1/invoices/{$draft->id}/draft-preview", $body)->assertNotFound();
 });
 
 it('sets the payment term of a draft over the API', function () {
@@ -526,4 +532,81 @@ it('sets the payment term of a draft over the API', function () {
 it('names the surcharges of a line in one order, whatever order the time stands in', function () {
     $line = fn (array $surcharges): string => (new ReflectionMethod(Invoices::class, 'withSurcharges'))->invoke(null, ['name' => 'Work', 'rate' => '125', 'minutes' => 180, 'surcharges' => $surcharges]);
     expect($line(['Sunday +25 %' => 60, 'Night +25 %' => 120]))->toBe($line(['Night +25 %' => 120, 'Sunday +25 %' => 60]))->toBe('Work (Night +25 %: 2:00 h, Sunday +25 %: 1:00 h)');
+});
+
+it('gives the XML of an e-invoice byte for byte, and 404 where there is none (S-1872)', function () {
+    $plain = iaIssue(iaDraft([iaLine('1', '10')]));
+    $this->company->update(['einvoice_format' => 'zugferd']);
+    $draft = iaDraft([iaLine('2', '100')]);
+    $issued = iaIssue(iaDraft([iaLine('1', '50')]));
+    $token = iaToken($this->controller, ['invoices:read']);
+    $answer = iaApi($token)->get("/api/v1/invoices/{$issued->id}/xml")->assertOk();
+    expect($answer->getContent())->toBe($issued->refresh()->content()['xml'])->and($answer->headers->get('Content-Type'))->toContain('application/xml')->and(iaAudits('invoices.downloaded'))->toBe(1);
+    iaApi($token)->getJson("/api/v1/invoices/{$draft->id}/xml")->assertNotFound();
+    iaApi($token)->getJson("/api/v1/invoices/{$plain->id}/xml")->assertNotFound();
+});
+
+it('sets the fiscal reference of a draft with the scope of writing, never of an issued document (S-1872)', function () {
+    $draft = iaDraft([iaLine('1', '50')]);
+    $issued = iaIssue(iaDraft([iaLine('1', '50')]));
+    iaApi(iaToken($this->controller, ['invoices:read']))->putJson("/api/v1/invoices/{$draft->id}/draft-fiscal", ['fiscal_reference' => 'F-1'])->assertForbidden();
+    $token = iaToken($this->controller, ['invoices:write']);
+    iaApi($token)->putJson("/api/v1/invoices/{$draft->id}/draft-fiscal", ['fiscal_reference' => 'F-1'])->assertOk();
+    iaApi($token)->putJson("/api/v1/invoices/{$issued->id}/draft-fiscal", ['fiscal_reference' => 'F-2'])->assertUnprocessable();
+    expect($draft->refresh()->fiscal_reference)->toBe('F-1')->and($issued->refresh()->fiscal_reference)->toBeNull();
+});
+
+it('gives the accounting as the same file as the page (S-1872)', function () {
+    iaIssue(iaDraft([iaLine('1', '50')]));
+    $token = iaToken($this->controller, ['invoices:read']);
+    $query = 'from=2026-11-01&to=2026-11-30&format=csv';
+    $page = $this->actingAs($this->controller)->get("/invoices/accounting/export?{$query}")->assertOk()->getContent();
+    expect(iaApi($token)->get("/api/v1/invoices/accounting/export?{$query}")->assertOk()->getContent())->toBe($page)->and($page)->toContain('50')->and(iaAudits('invoices.accounting_exported'))->toBe(2);
+    iaApi($token)->getJson('/api/v1/invoices/accounting/export?format=exe')->assertUnprocessable();
+});
+
+it('takes a rate of a sales tax out with the scope of writing (S-1872)', function () {
+    $rate = app(SalesTaxes::class)->add(['state' => 'TX', 'level' => 'state', 'name' => 'Texas', 'postal_codes' => null, 'rate_ppm' => 62_500, 'taxes_services' => false, 'valid_from' => '2026-01-01'], $this->controller);
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['invoices.sales_tax.manage']);
+    app()->forgetScopedInstances();
+    iaApi(iaToken($this->controller, ['invoices:read']))->deleteJson("/api/v1/invoices/sales-tax/{$rate->id}")->assertForbidden();
+    iaApi(iaToken($this->controller, ['invoices:write']))->deleteJson("/api/v1/invoices/sales-tax/{$rate->id}")->assertNoContent();
+    expect(SalesTaxRate::query()->count())->toBe(0)->and(iaAudits('invoices.sales_tax.deleted'))->toBe(1);
+});
+
+it('writes payments and credits into the accounting file as numbers a program can read (finance review of 0.31, M1)', function () {
+    $this->company->update(['einvoice_format' => 'pdf']);
+    $paid = iaIssue(iaDraft([iaLine('1', '100')]));
+    $this->actingAs($this->controller)->post("/invoices/{$paid->id}/payments", ['paid_on' => now()->toDateString(), 'amount' => '119.00', 'note' => null])->assertSessionHasNoErrors()->assertRedirect();
+    app(Invoices::class)->cancel(iaIssue(iaDraft([iaLine('1', '50')])), $this->controller, 'Entered twice');
+    $today = now()->toDateString();
+    $csv = (string) iaApi(iaToken($this->controller, ['invoices:read']))->get("/api/v1/invoices/accounting/export?from={$today}&to={$today}&format=csv")->assertOk()->getContent();
+    expect($csv)->toContain('"119.00"')->toContain('"-119.00"')->toContain('"-59.50"')->not->toContain("'");
+});
+
+it('refuses a period that begins in the future without an end (finance review of 0.31, L12)', function () {
+    iaApi(iaToken($this->controller, ['invoices:read']))->getJson('/api/v1/invoices/accounting/export?format=csv&from='.now()->addMonth()->toDateString())->assertUnprocessable()->assertJsonValidationErrors('from');
+});
+
+it('keeps the look before when the settings are changed by API (review of 0.31, F-2)', function () {
+    $admin = iaUser('admin');
+    iaApi(iaToken($admin, ['core:admin']))->putJson('/api/v1/settings/invoices', ['design' => 'modern'])->assertOk();
+    app(TenantContext::class)->set($this->tenant);
+    expect(InvoiceDesignVersion::query()->count())->toBe(1);
+});
+
+it('does not let two changes of the settings at the same moment give invoices and credit notes the same number (finance review of 0.31, F3)', function () {
+    $settings = app(Settings::class);
+    $admin = iaUser('admin');
+    expect($settings->get('invoices.cancellation_pattern'))->not->toBe('{year}-{number:4}');
+    $other = false;
+    // Allowed by itself, as long as the credit notes have their letters: another request takes them away meanwhile.
+    Event::listen(TransactionBeginning::class, function () use (&$other): void {
+        if (! $other) {
+            $other = true;
+            Setting::query()->updateOrCreate(['scope_type' => 'tenant', 'scope_id' => '', 'key' => 'invoices.cancellation_pattern'], ['value' => '{year}-{number:4}']);
+        }
+    });
+    expect(fn () => $settings->save('invoices', ['number_pattern' => '{year}-{number:4}'], $admin, only: true))->toThrow(ValidationException::class)
+        ->and($other)->toBeTrue()->and($settings->get('invoices.number_pattern'))->not->toBe('{year}-{number:4}');
 });

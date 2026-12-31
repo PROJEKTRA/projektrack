@@ -14,7 +14,7 @@ From customer to paid invoice. Your role requires two-factor sign-in: see the em
 
 Type the telephone number of a contact as you like: it is kept as typed. For Bosnia and Herzegovina, Germany, Austria and the United States the page shows it in the form of the country, to readers from elsewhere with the country code, and a tap on it calls. A number without its area or country code, or one the program cannot tell apart, is shown as typed. A remark can stand behind the number. Of two numbers with a slash between them the first one is called: better add a second contact or write the second number as a remark in brackets.
 
-Rounding and the minimum booking are worked out when time is approved, for all that one person books on one day for the same work. The nearest rule counts: the contract, else the customer, else the company, each of the two by itself. Example: the company rounds up to 15 minutes, a customer to 30 and one contract to 6. Of 35 minutes 45 are billed, 60 for that customer and 36 on that contract.
+Rounding and the minimum booking are worked out when time is approved, for all that one person books on one day for the same work. The nearest rule counts: the contract, else the customer, else the company, each of the two by itself. Example: the company rounds up to 15 minutes, a customer to 30 and one contract to 6. Of 35 minutes 45 are billed, 60 for that customer and 36 on that contract. The same holds for time on requests of the service desk: three requests of 10 minutes at 15 are 30 billed minutes on one day and 45 on three days. The report names the requests of a day in one line, without the minutes of each.
 
 An administrator sets the rule of the company in the settings under **Projects**. The rule of a customer is on its page under **Rounding of billed time**, with the right to manage contracts of the whole company. A new contract says **As the customer** and shows the value that counts; you can choose another. A contract made from a quote does the same. If the customer pays rounded time, write it in the quote: by itself it does not say so. Contracts from before keep their own rule. Approved time never changes, also when more time is approved later for the same day.
 
@@ -22,7 +22,7 @@ A contract can also have a **Budget (amount)**, without tax and in the currency 
 
 **Warnings (percent)** say at which share of a budget the project leads and those who manage contracts are told, for hours and for the amount separately: up to five numbers, for example 50, 80. Without a number nobody is told. A budget never stops work.
 
-**Hours of job roles** under a contract plan how many hours a job role has: each month, each quarter, or for the whole contract. The page of the project then shows used and left hours of this month, this quarter or the contract. What counts is approved working time before rounding; time without a job role counts for the first one the person was given in the project, and a person without a role counts for none. Hours left are not carried over, and a contract that starts in the middle of a month has the full hours of that month. The warnings of the contract hold for these hours too, once for each period. This is planning inside your company: it stands on no document, and nobody is stopped from entering time. A job role with hours in a contract cannot be deleted.
+**Planned hours** under a contract say how many hours it has: the **Whole contract** each month or each quarter, for example ten hours of support a month, or one job role each month, each quarter, or for its whole term (that of the whole contract is its budget of hours). For the whole contract the page also shows what is booked and not approved yet, and so does each request of the service desk whose task is on this contract. Approved time counts for the month of its day, also when it is corrected later; a new month begins at midnight in the time zone of the company. On a request these hours are read by who may see budgets and by who leads the project; everybody else reads only whom to ask once they are used up. A contract that has ended, is closed or has not started yet offers no hours: the request and the page of the project say so, and the page keeps showing what was used. A rule can start when they run low, for example to ask for an approval. The page of the project then shows used and left hours of this month, this quarter or the contract. What counts is approved working time before rounding; time without a job role counts for the first one the person was given in the project, and a person without a role counts for none. Hours left are not carried over, and a contract that starts in the middle of a month has the full hours of that month. The warnings of the contract hold for these hours too, once for each period. This is planning inside your company: it stands on no document, and nobody is stopped from entering time. A job role with hours in a contract cannot be deleted.
 
 While you enter the tax data, a sentence under **Tax** says how an invoice to this customer would be taxed today, and why. If something is missing, such as the VAT ID, it says so; you can still save. If another tax status fits the country better, **Use it** takes it over. This is a preview: the invoice decides again on its own day. You see it with the right to change tax data, when quotes or invoices are switched on. A service without tax from Bosnia and Herzegovina to a business in the EU needs the VAT ID of the customer.
 
@@ -44,7 +44,7 @@ A question mark beside a field says what the field is for, with an example.
 
 **How invoices get there** says how this customer wants invoices: **By email**, **In a portal of the customer** or **On paper**. Without a choice it is email.
 
-**History** on the page of a customer shows in one list what happened with them: quotes sent and accepted or declined, projects started and closed, approved service reports, invoices issued, sent, paid and cancelled, and reminders, the newest first. Choose a kind or a year; the address of the page keeps the choice. You see only what your rights allow. For projects closed before this version the planned end stands as the day, when it is over.
+**History** on the page of a customer shows in one list what happened with them: quotes sent and accepted or declined, projects started and closed, approved service reports, invoices issued, sent, paid and cancelled, reminders, and requests opened, closed and opened again, the newest first. Choose a kind or a year; the address of the page keeps the choice. You see only what your rights allow. A request stands there with its number and title, never with messages or notes; one that only the person who asked may see has just its number. Read the requests before you call about an invoice. They are part of the Business edition. For projects closed before this version the planned end stands as the day, when it is over.
 
 <!-- help: Rates::Rates Rates::Surcharges Rates::WorkRoles -->
 ## Rates
@@ -156,7 +156,7 @@ The card **Result of the period** on the **Dashboard** shows income, expenses an
 
 1. Open **Invoices**, click **New invoice** and choose **From time**.
 2. Choose **Project**, **Service from** and **Service to**, then **Create draft**.
-3. Check the lines. Use **Edit** to add your own.
+3. Check the lines. Use **Edit** to add your own. Hours on a contract with an agreed price (fixed price, retainer, maintenance, hour package) are left out, and the draft says how many: what was agreed is invoiced with the contract. A service report is what the client approved, so nothing is left out of it: with such hours in it, the draft is refused and names the contract. Make a report only of the contract or work package billed by the hour.
 4. Solve everything under **Before the invoice can be issued:**.
 5. Choose **Issue invoice**. Confirm with a code from your authenticator app; you come back to the draft.
 6. Choose **Issue invoice** again and confirm. The invoice gets its number and never changes.
@@ -236,7 +236,7 @@ Fee and interest are asked for in the letter but not added to the invoice, so **
 
 1. Open the issued invoice and choose **Cancel invoice**. Confirm with a code from your authenticator app.
 2. A cancellation with its own number is issued. Its time can be billed again.
-3. Payment recorded? Reverse it first with a negative payment. **Record payment** is shown only while an amount is open.
+3. Payment recorded? Reverse it first with a negative payment: **Record payment** is shown on a paid invoice too.
 
 <!-- help: Invoices::Invoice -->
 ## Correct, copy and currency
@@ -252,7 +252,8 @@ Fee and interest are asked for in the letter but not added to the invoice, so **
 2. A job role ends on a day: time after it takes the rates without the role.
 3. With the right to set entry rates, one time entry gets its own rate before it is approved. After approval its value is frozen. The rate was given for the minutes you saw. If minutes are added to the entry later, it ends and the usual rate counts again; fewer minutes or another text do not change it. Check the entry before you approve, and set the rate again if it is meant for all minutes. The person who set the rate gets a notice, and the audit log keeps the old one. Approved time is different: if it is corrected later, all of its minutes keep the rate it was approved with, one set by hand too.
 4. **Contribution margin** shows value, cost and margin of every entry under **Per entry**.
-5. The page of a project shows the **Margin** of each contract and work package, in amount and percent, to who may see hourly rates and costs: sales value less cost and what suppliers billed. For a fixed price, a retainer, maintenance and an hour package it takes what was invoiced so far instead. An invoice you write by hand, without a project, counts when it names the number of the contract. While time has no value or no cost, no margin is shown.
+5. The page of a project shows the **Margin** of each contract and work package, in amount and percent, to who may see hourly rates and costs: sales value less cost and what suppliers billed. For a fixed price, a retainer, maintenance and an hour package it takes what was invoiced so far instead. An invoice you write by hand, without a project, counts when it names the number of the contract. While time has no value or no cost, the margin is "not known" and the page says how many entries are missing. **Plan and actual** at the top of the page adds all of it up for the project.
+6. Expenses of employees that the customer does not pay stand beside the cost of the project, not in it. When they shall count, enter the first day under **Admin** > **Settings** > **Projects**, for example 2027-01-01: earlier ones stay beside it, so margins from before that day do not change.
 
 <!-- help: Rates::Rates -->
 ## Several job roles of one person in a project
@@ -264,6 +265,35 @@ Fee and interest are asked for in the letter but not added to the invoice, so **
 5. **Remove** takes a role away. Booked time keeps it, but no new time can be booked in it.
 
 Rounding and the minimum billing count once for each person, work package, role, day and contract, as each role is a line with its own price.
+
+## Second look: a second person approves before it goes out
+
+When your company has set an amount, a quote or an invoice from that amount on goes out only after a second person approved it. Below the amount nothing changes.
+
+1. On the draft, choose **Ask for approval** under **Second look**. Everybody who may approve gets a notice, and it stands on their dashboard.
+2. The other person opens the draft and chooses **Approve**, or **Refuse** with a reason. Nobody can approve what they wrote, changed or asked for; for a quote this counts for all its versions. If everybody with the right has worked on the draft, an administrator gives the right to one more person.
+3. After the approval, send the quote or issue the invoice as always. An invoice gets its number only then.
+
+An approval is for exactly what was shown. When a price, a text, the tax case or the day it is due changes, ask again. Only the number of the fiscal receipt may be added afterwards. Each approval counts once. It has no end and cannot be withdrawn: if you change your mind, tell the person who sends it, or change the draft. After a no, the same draft can be asked about again, also with somebody else; the history shows both answers.
+
+The approval says that a second person looked at the document. It is not a legal or tax check.
+
+A quote counts with everything the customer could choose, without tax. An invoice counts with tax and before down payments are taken off. A quote or an invoice in a currency without a rate from the last 31 days always needs the approval. The amount is rounded as on the document before it is compared.
+
+**Discounts are not seen by the amount.** What counts is the amount after every discount. An invoice of 10,000.00 with a discount of 100 % comes to 0.00 and needs no approval, and neither does one with a line of 10,000.00 and a line of -9,500.00. If your company wants a second look at large discounts, agree on it: the software does not ask for it.
+
+The amounts in a rule and in the second look are not always the same:
+
+| Document | In the condition of a rule | In the second look |
+|---|---|---|
+| Final invoice of 2,340.00 with a down payment of 1,170.00 taken off | 1,170.00 | 2,340.00 |
+| Sent quote of 3,000.00 with an option of 2,000.00 | 3,000.00 | 5,000.00 |
+
+A quote is measured without tax and an invoice with it. With an amount of 1,000.00 for both, a quote of 900.00 needs no approval, but its invoice of 1,053.00 does.
+
+Cancellations, corrections and credit notes from the amount on need it as well: the window says so and offers **Ask for approval**. After the approval, do it again with the same reason and the same amounts. The credit notes on one invoice are added up: from the one on that reaches the amount together with those before, each needs an approval.
+
+A repeated invoice waits as a draft, and whoever may approve is asked at once. What was issued before the company switched this on stays as it is.
 
 <!-- help: Invoices::Invoice -->
 ## Before issuing, numbers and credit notes
@@ -356,3 +386,109 @@ On the page of the catalogue, **Export CSV** gives all items as a file (UTF-8, s
 Stock: tick **Keep stock of this item** in the dialog of an item. The stock is shown in the list; select the number to see the movements and to record **Goods received** or a **Correction** (which may be negative and needs a reason). A movement is never changed or deleted: take a mistake back with a correction.
 
 A delivery note lowers the stock of its lines that were taken from such an item, and taking the note back puts the goods back. A note, or a correction, that would take the stock below zero is refused, unless the item has **The stock may go below zero** ticked (off by default). The quantity of a line moves as it stands, so keep the unit of the item on that line. An item with movements cannot be removed; untick its stock if you no longer count it.
+
+<!-- help: Timesheets::TeamUtilization -->
+## See the utilization of teams
+
+Open **Timesheet** > **Utilization** > **Utilization of teams**. Each row is a department or the whole company, each column one of the last twelve months that are over. The share is the sum of the hours for customers divided by the sum of the available hours, in whole percent, not the average of the people. People count in the department they were in on the last day of the month. Hours not approved yet are drawn apart where enough people have some.
+
+At the start everybody sees only their own utilization, so your company first has to switch this on under **Who sees figures of people**. You also need the right **See the utilization of others**, which no role has at the start. Who leads a department sees this one without it. Where fewer than 3 people other than you have hours for customers the cell says **too few people**, and so does another department when the hidden one could be worked out from it. Who manages the settings enters a **target in percent** for the company or a department here, and changes on **Who sees figures of people** whether single people are shown.
+
+<!-- help: Controlling::Dashboard Controlling::Arrange -->
+## Put your own dashboard together
+
+The **start page** is the same for everybody and shows what waits for you today. A **dashboard** is a page of your own beside it, with the figures you look at most: what a project earned, how many hours were booked, how busy the team was. It only shows figures that are in Projektrack already and changes none of them. It is not the bookkeeping: for figures of invoices see **Result of the period**, for one project see its own page.
+
+1. On the start page select **Put a dashboard together** (needs the module Controlling).
+2. Give it a name and add cards. Only figures you may see are offered. The question mark on a card says what the figure counts.
+3. Choose for each card how it is shown (number, chart by month or small table), for which period, for everything or for one project or customer, and how wide it is. **This month** moves on by itself.
+4. Move a card with the arrows, or with the arrow keys once the card is selected. A dashboard has at most 12 cards, and you can have 10 dashboards.
+5. **Open it in place of the start page** makes it the first page you see. The start page stays one tab away. **As at the beginning** removes all your dashboards again.
+
+Every card is counted again for whoever looks, with the rights of that moment. If you lose a right, the card is simply gone; it comes back with the right. **Not known** means something is missing, for example an entry without a rate, and never means zero. Amounts in two currencies are never added up. Looking at figures of single people is written down, as on every other page.
+
+<!-- help: Controlling::Share Controlling::Offered -->
+## Share a dashboard
+
+Share a dashboard when several people should look at the same page, for example the leads on Monday. You need the right **Share dashboards and reports**.
+
+1. Open your dashboard and select **Share**.
+2. Choose **Everybody in the company**, departments or people, and save. Below you read how many get it, and which cards some of them will not see because of their rights. They are not told, and you are not told who.
+3. **End sharing** takes it away from all others at once. Ending and removing also work when you no longer have the right to share, or without a valid license.
+
+**What is shared, and what is not:** only which cards stand where. Never a number. Each card is counted for whoever looks, so Amra may see the margin of all projects and Selma only the booked hours of hers. Nobody outside the company, no customer and no link can open it.
+
+Who gets a dashboard finds it under **Shared with you** on the start page, can put it **beside the start page**, open it first, or **copy it**. What you change later changes for all; a copy stays as it was. When the owner has left the company, who manages the settings finds the dashboard in the same place under **Owner has left** and takes it over or removes it.
+
+<!-- help: Controlling::Reports -->
+## Take a report along as spreadsheet or PDF
+
+Open **Reports** in the menu. A dashboard is for looking, a report is for taking along: to the tax adviser, into a meeting or into a folder. There are four:
+
+| Report | What it says | What it does not say |
+|---|---|---|
+| **Hours by project** | booked, approved and billable hours | whether they were invoiced |
+| **Margin by customer** | what the work brought less what it cost | the profit: rent and other costs of the company are not in it |
+| **Utilization by month** | your hours for customers of your available hours; for departments with the right to see them | anything about a single other person |
+| **Value of the work by month** | what approved work is worth in the month it was done | the invoices of that month or the money received; its two columns are never added |
+
+1. Choose the report, the period and, where it is offered, one customer or project, and select **Show**.
+2. Select **Spreadsheet (XLSX)** or **PDF**. The file holds what the page shows, for everything you may see.
+
+In the spreadsheet amounts, hours and percentages are numbers you can go on counting with. An amount has its currency in the column beside it, hours are written twice: as a number (1.50) and as hours and minutes (1:30). Each currency has its own total. A cell that is not known is **empty**, never 0, and a line below the table says how many there are. Columns you may not see are not in the file. Every file is written to the audit log with your name, the report and the period.
+
+**Three amounts that are easily mixed up:** **Income** on the start page is the sum of the issued invoices. **Value of the time** is what approved hours are worth, invoiced or not. **Income of the work, for the margin** is that value for contracts by the hour, and for an agreed price what was invoiced, in the month of the invoice. So in a month with cost and no invoice yet the margin of an agreed price is negative, and high in the month of the invoice. Every file begins its notes with what the report is not.
+
+Example: Demo d.o.o. brought 10,000.00 BAM in the first quarter and cost 4,460.00 BAM, so the margin says 5,540.00 and beside it BAM.
+
+<!-- help: Controlling::Schedules -->
+## Reports by mail
+
+A report can come by itself, for example the hours of last week every Monday at 7:00.
+
+1. Open **Reports** and select **Send by mail**, then **New schedule**.
+2. Choose the report, its period, when it goes out and who gets it. **On the third working day of the month** counts Monday to Friday without public holidays, so late entries are in. Times are those of the company.
+3. Save. The list shows the next time, the last one, and how many people get nothing now because the right is missing.
+
+**Who gets what:** each person gets an own report, made at that moment with their own rights. The same schedule can therefore bring Amra 40 projects and Selma three. Who has lost the right gets nothing and is not told. Only accounts of the company can be chosen; a report for a customer you send yourself.
+
+**What is in the mail:** hours by project and value of the work by month come as a file. **Margin by customer** and **Utilization by month** come only as a link, as they are about cost and people. The text of the mail never holds an amount. Who has changed the e-mail address and not confirmed it yet gets the link, not the file.
+
+If the server was off at that time, one mail follows, for the day it was meant for. If the owner of a schedule leaves the company, nothing more is sent: who manages the settings and may open these reports is told and takes it over or removes it. If the owner loses the right to look at these reports or to share, the others get nothing. You need **Share dashboards and reports** to send to others; to yourself you may send without it.
+
+<!-- help: Controlling::Revenue -->
+## See what was invoiced and what can be
+
+This is part of the Business edition; the module **Controlling** has to be switched on. You also need the rights to see invoices and the value of time.
+
+Open **Revenue** and choose the months and whether the rows are customers, projects or months. All amounts are net.
+
+- **Invoiced** counts every issued document in the month of its date. A credit note or a cancellation takes off in the month it was issued, so an old month never changes. A down payment and its final invoice together count once. Expenses passed on stand below, on a line of their own.
+- **Approved, not invoiced** is work you can invoice today, at the rate fixed with the approval. Hours on a draft are still in it and marked. A contract with an agreed price has only its approved hours here, without a value: it brings what you invoice, not what was worked.
+- **Handed in, not approved, about** is an estimate at the rate of the day of work, by the rules of today. Time that was not handed in, or was sent back, is not counted.
+
+Good to know:
+
+- The two columns for hours show today, not the end of the period, and hold hours only: expenses still to be passed on are not in them. Older approved hours that are on no invoice are named below the table.
+- An invoice written by hand and a down payment take no hours off, so the same work can stand in two columns. A down payment counts when it is issued.
+- An invoice credited in full keeps its hours: they are not offered again. If the work is to be invoiced again, cancel the invoice instead.
+- Hours follow the kind of contract of today, also in old months. Hours of an internal project without a contract are not shown. A contract by the hour in a project with a fixed price is shown here, but an invoice from time cannot be drafted for it: write it by hand.
+- Amounts are rounded for each month, work package and rate, so they can differ from an invoice or the dashboard by a cent.
+
+Choose a customer to see its projects, and a project to see its work packages. **Write an invoice** starts a draft. Example: 70:00 of 100:00 approved hours at 100.00 are invoiced, and 5:00 wait for approval. The row says 7,000.00, 3,000.00 and 500.00.
+
+Whether an invoice is **paid** is another question: see the status in **Invoices**. If you may see invoices in one project only, the page and its sums hold that project alone.
+
+<!-- help: Controlling::RevenueForecast -->
+## See what will probably be invoiced
+
+Open **Revenue** > **Expected revenue**. It shows the next six months, each part in a column of its own:
+
+- **Approved, not invoiced, less down payments**: hours you can invoice today, all in the first month. A down payment that no invoice has taken off yet is taken off here, so this can be below zero.
+- **Recurring invoices**: in the month of their day, up to the end of the contract. A draft that waits counts until it is issued.
+- **Planned hours left**: planned less approved hours of open work packages by the hour, spread over the working days that are left, at the rate of the day. The rate is that of the person responsible for the work package, else one that holds for everybody.
+- **Rest of agreed prices**: the budget of the contract less what was invoiced, in the month the contract ends. A contract with a recurring invoice is in that column only.
+
+What should have come before stands in the first month as **late**. Example: 3,000.00 approved, a recurring invoice of 500.00 and 60:00 planned hours at 100.00 make 9,500.00 in April.
+
+**Not in the sum** names what has no month or no value: hours without a rate, work packages without an end, contracts without an end. Open and accepted quotes stand there as well: an open quote is not an order. Expected revenue is not money received either; it says what you will invoice, not when it is paid.

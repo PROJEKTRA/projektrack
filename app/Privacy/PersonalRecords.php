@@ -31,8 +31,9 @@ interface PersonalRecords
     /**
      * What is not finished, as sentences. "waits": somebody else has to decide or pay first. The rest only
      * the person could have finished; it stays as it is or goes, and whoever removes the name says why.
+     * "told": nothing is unfinished, it only says what goes and what stays, and needs no reason.
      *
-     * @return list<array{text: string, waits: bool}>
+     * @return list<array{text: string, waits: bool, told?: bool}>
      */
     public function open(User $person): array;
 

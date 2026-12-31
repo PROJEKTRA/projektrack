@@ -59,8 +59,8 @@ class BankAccount extends Model
     }
 
     /** The keyed hash of an IBAN, to look it up without keeping it readable. */
-    public static function hash(string $iban): string
+    public static function hash(string $iban, #[\SensitiveParameter] ?string $key = null): string
     {
-        return hash_hmac('sha256', Iban::plain($iban), config()->string('app.key'));
+        return hash_hmac('sha256', Iban::plain($iban), $key ?? config()->string('app.key'));
     }
 }

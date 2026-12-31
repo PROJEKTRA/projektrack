@@ -30,7 +30,8 @@ vi.mock('@inertiajs/vue3', async () => {
                 processing: false,
                 defaults: () => undefined,
                 reset: () => undefined,
-                clearErrors: () => undefined,
+                clearErrors: () => (form.errors = {}),
+                setError: (errors: object) => (form.errors = errors),
                 transform: (fn: typeof shape) => {
                     shape = fn;
 
@@ -44,6 +45,8 @@ vi.mock('@inertiajs/vue3', async () => {
         },
     };
 });
+
+vi.mock('@/i18n/strings', () => ({ t: (key: string) => key }));
 
 const meta = {
     companies: [{ value: 'c1', text: 'Beispiel GmbH' }],
@@ -186,6 +189,18 @@ describe('project dialog and the hour budget (BL-124)', () => {
             );
             await w.find('form').trigger('submit');
             expect('budget_minutes' in sent[0].data).toBe(expected);
+
+            if (money) {
+                // Six digits are no hours, and never 100000 minutes (S-1944).
+                await w.find('input[name="budget_minutes"]').setValue('100000');
+                await w.find('form').trigger('submit');
+                expect(sent).toHaveLength(1);
+                expect(
+                    w
+                        .find('input[name="budget_minutes"]')
+                        .attributes('aria-invalid'),
+                ).toBe('true');
+            }
         },
     );
 });

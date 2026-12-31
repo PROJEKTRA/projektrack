@@ -298,7 +298,10 @@ it('keeps the name for the years of the company, and earlier removes it only for
     $this->post($url, ['name' => 'Amra Hodžić', 'reason' => 'Mrs. hodžić asked'])->assertSessionHasErrors('reason');
     expect($this->amra->refresh()->anonymized_at)->toBeNull();
 
+    $this->amra->forceFill(['first_day' => '2024-02-01', 'last_day' => '2026-11-30'])->save();
     $this->post($url, ['name' => 'Amra Hodžić', 'reason' => 'Asked in writing'])->assertSessionHasNoErrors();
+    // From when to when somebody was here tells who it was.
+    expect($this->amra->refresh()->only(['first_day', 'last_day']))->toBe(['first_day' => null, 'last_day' => null]);
     expect(AuditEntry::query()->where('action', 'privacy.anonymized')->sole()->context)->toContain('2036-12-31')->toContain('Asked in writing');
 });
 
@@ -456,12 +459,23 @@ it('does both over the API with the scope and the right (S-1765, S-1766)', funct
 it('knows every table that names a person (S-1765)', function () {
     $exported = ['absence_allowances', 'absence_away_periods', 'absence_pay_statuses', 'absence_region_changes', 'absence_regions', 'absence_requests', 'absence_time_adjustments', 'absence_working_times',
         'ai_requests', 'audit_log', 'automation_rules', 'expense_payee_accounts', 'expenses', 'files', 'issue_comments', 'issue_times', 'issues', 'notification_preferences', 'notifications', 'passkeys',
-        'project_job_roles', 'project_members', 'recurring_bookings', 'saved_views', 'sessions', 'shared_links', 'signoff_events', 'time_entries', 'timers', 'user_identities', 'user_job_roles', 'user_roles',
-        'work_filters', 'work_package_assignees', 'automation_approval_votes'];
+        'department_stays', 'project_job_roles', 'project_members', 'recurring_bookings', 'saved_views', 'sessions', 'shared_links', 'signoff_events', 'time_entries', 'timers', 'user_identities', 'user_job_roles', 'user_roles',
+        'work_filters', 'work_package_assignees', 'automation_approval_votes', 'portal_accounts', 'service_messages', 'service_ratings', 'product_ideas', 'product_idea_votes',
+        'controlling_dashboards', 'controlling_schedules', 'controlling_schedule_people', 'planning_allocations'];
     // Follow from an exported row, or hold nothing but the id.
     $follows = ['absence_approvers', 'absence_days', 'captured_times', 'data_reset_grants', 'issue_events', 'issue_watchers', 'oauth_grants', 'work_filter_tiles', 'saved_view_tiles', 'automation_runs', 'work_packages',
+        // Who did a step of a request; the message itself is exported.
+        'service_events',
+        // Who stood in for whom follows from the absence; who works in a queue is nothing but the id.
+        'service_covers', 'service_queue_people',
         // Who did a step of an order; the audit log of the person has it.
-        'license_order_events'];
+        'license_order_events',
+        // Accounts that rules run as: nobody is behind them (S-2006).
+        'automation_accounts',
+        // Where a person has a dashboard and who else sees it; a mail that went out is in the audit log.
+        'controlling_dashboard_uses', 'controlling_dashboard_shares', 'controlling_deliveries',
+        // Who changed a plan of a product; the name is looked up from the account.
+        'product_events', 'product_release_notes', 'product_order_takes', 'product_idea_mails', 'product_roadmap_shares'];
 
     $unknown = [];
     foreach (Schema::getTables() as $table) {

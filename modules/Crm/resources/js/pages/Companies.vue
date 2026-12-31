@@ -5,8 +5,9 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import CompanyController from '@/actions/Modules/Crm/Http/CompanyController';
+import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import ScrollCue from '@/components/ScrollCue.vue';
 import { Button } from '@/components/ui/button';
@@ -39,6 +40,9 @@ const props = defineProps<{
     misfits: number;
     /** Only those are listed. */
     check: boolean;
+    /** Customers whose person in charge has left, and whether only those are listed (S-2002). */
+    left: number;
+    orphans: boolean;
     form: CompanyFormMeta;
 }>();
 
@@ -51,6 +55,14 @@ defineOptions({
 });
 
 const { locale } = useStrings();
+// Nothing was looked for: there are no clients yet.
+const none = computed(
+    () =>
+        !props.search &&
+        !props.check &&
+        !props.orphans &&
+        props.status === 'active',
+);
 const open = ref(false);
 const importing = ref(false);
 const search = ref(props.search);
@@ -78,6 +90,7 @@ function find(status: string): void {
         <div class="flex flex-wrap items-start justify-between gap-4">
             <Heading
                 :title="$t('crm:title')"
+                about="client"
                 :description="$t('crm:description')"
             />
             <div v-if="form.can.create" class="flex flex-wrap gap-2">
@@ -143,9 +156,38 @@ function find(status: string): void {
             </Button>
         </div>
 
-        <p v-if="companies.data.length === 0" class="text-muted-foreground">
-            {{ $t('crm:empty') }}
-        </p>
+        <div
+            v-if="left > 0"
+            class="flex flex-wrap items-center gap-2 rounded-input border border-warning px-3 py-2 text-sm"
+            data-test="owner-left"
+        >
+            <span>{{ $t('crm:owner.left', { count: left }) }}</span>
+            <Button as-child variant="secondary" size="sm">
+                <Link
+                    :href="
+                        CompanyController.index(
+                            orphans ? {} : { query: { owner: 'left' } },
+                        )
+                    "
+                    >{{
+                        $t(orphans ? 'crm:tax_check.all' : 'crm:tax_check.show')
+                    }}</Link
+                >
+            </Button>
+        </div>
+
+        <EmptyState
+            v-if="companies.data.length === 0"
+            :title="$t('crm:empty')"
+            :description="none ? $t('core:what.client.is') : undefined"
+        >
+            <Button
+                v-if="form.can.create && none"
+                data-test="new-company-empty"
+                @click="open = true"
+                >{{ $t('crm:new') }}</Button
+            >
+        </EmptyState>
         <ScrollCue v-else>
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">

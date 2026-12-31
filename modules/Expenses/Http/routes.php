@@ -58,6 +58,7 @@ Route::prefix('api/v1/expenses')->name('api.v1.expenses.')
         Route::post('paid-back', 'payBack')->middleware(['scope:expenses:write', 'permission:expenses.approve'])->name('paid_back');
         Route::post('paid-back/undo', 'undoPayBack')->middleware(['scope:expenses:write', 'permission:expenses.approve'])->name('paid_back.undo');
         Route::put('payee-account', [PayeeAccountController::class, 'apiSave'])->middleware(['scope:expenses:write', 'permission:expenses.submit', 'throttle:20,1'])->name('payee.save');
+        Route::delete('payee-account', [PayeeAccountController::class, 'apiForget'])->middleware(['scope:expenses:write', 'permission:expenses.submit'])->name('payee.forget');
         Route::get('rates', 'rates')->middleware(['scope:expenses:read', 'permission:expenses.submit'])->name('rates.index');
         Route::post('rates', 'storeRate')->middleware(['scope:expenses:write', 'permission:expenses.types.manage'])->name('rates.store');
         Route::put('rates/{expense_rate}', 'endRate')->whereUlid('expense_rate')->middleware(['scope:expenses:write', 'permission:expenses.types.manage'])->name('rates.end');

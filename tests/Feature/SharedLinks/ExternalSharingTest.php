@@ -99,7 +99,7 @@ function allowDomains(?string $domains): void
 /** A link mailed to $address, in the current tenant. */
 function mailedLink(string $address, int $days = 30): SharedLink
 {
-    $made = app(SharedLinks::class)->create(test()->admin, 'mailed_fake', sharingFile()->id, days: $days);
+    $made = app(SharedLinks::class)->create(test()->admin, 'mailed_fake', sharingFile()->id, null, days: $days);
     test()->mailTarget->to[$made['link']->id] = $address;
 
     return $made['link'];
@@ -176,7 +176,7 @@ it('lists open links mailed outside the policy, newest first, and no others', fu
     $revoked = mailedLink('gone@evil.example');
     app(SharedLinks::class)->revoke($revoked, $this->admin);
     $expired = mailedLink('late@evil.example', days: 1);
-    $unaddressed = app(SharedLinks::class)->create($this->admin, 'mailed_fake', sharingFile()->id)['link'];
+    $unaddressed = app(SharedLinks::class)->create($this->admin, 'mailed_fake', sharingFile()->id, null)['link'];
 
     // Off: nothing is outside.
     expect(app(ExternalSharing::class)->outside())->toBe([]);
@@ -254,7 +254,7 @@ it('never lists or revokes the links of another tenant', function () {
     allowDomains('customer.test');
     $foreign = app(TenantContext::class)->run(Tenant::factory()->create(), function (): SharedLink {
         $admin = User::factory()->create();
-        $link = app(SharedLinks::class)->create($admin, 'mailed_fake', sharingFile()->id)['link'];
+        $link = app(SharedLinks::class)->create($admin, 'mailed_fake', sharingFile()->id, null)['link'];
         test()->mailTarget->to[$link->id] = 'spy@evil.example';
 
         return $link;

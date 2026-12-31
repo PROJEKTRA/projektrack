@@ -8,6 +8,7 @@
 namespace App\Auth\Passkeys;
 
 use App\Audit\AuditLog;
+use App\Auth\AllowedNetworks;
 use App\Auth\LoginThrottle;
 use App\Models\User;
 use App\Notifications\PasskeyChanged;
@@ -84,7 +85,7 @@ final class Passkeys
         $made = DB::transaction(function () use ($request, $user, $record, $id, $name): UserPasskey {
             // One after the other for a person, so the limit holds; a reset at the same moment wins (SEC-64).
             $current = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
-            $gone = $current->session_version !== $user->session_version || $current->deactivated_at !== null;
+            $gone = $current->session_version !== $user->session_version || ! $current->canSignIn();
             $taken = UserPasskey::query()->where('credential_hash', hash('sha256', $id))->exists();
             if ($gone || $taken || UserPasskey::query()->where('user_id', $user->id)->count() >= self::LIMIT) {
                 throw ValidationException::withMessages(['credential' => __('core:passkeys.not_registered')]);
@@ -184,7 +185,11 @@ final class Passkeys
         if ($seconds > 0) {
             throw ValidationException::withMessages(['credential' => __('core:auth.locked', ['minutes' => (int) ceil($seconds / 60)])]);
         }
-        if ($owner->deactivated_at !== null || ! $this->holds($request, $passkey, $answer, $options, $for)) {
+        if (! $owner->canSignIn() || ! $this->holds($request, $passkey, $answer, $options, $for)) {
+            $this->refuse($owner, $for);
+        }
+        if (! app(AllowedNetworks::class)->admits($owner, $request)) {
+            $request->attributes->set(AllowedNetworks::REFUSED, $owner->id);
             $this->refuse($owner, $for);
         }
 

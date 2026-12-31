@@ -94,3 +94,4 @@ No open risk of this module is high or medium.
 | 1 | 25.12.2026 | Initial model from the code of `next-1-0` | Open |
 | 2 | 25.12.2026 | Low risks repaired (S-1779, S-1780) | security-engineer, see `docs/qa/0.24.md` |
 | 3 | 25.12.2026 | Deleted tasks and bringing them back (S-1794), sample tasks and their removal (S-1798) | Findings of the security review of 25.12.2026 repaired, retest open |
+| 4 | 29.12.2026 | A contract through which the service desk makes, reads and moves tasks. It asks the rights of the person in the project as the pages do; only the technical account of the service desk may create without them, in a project that was set for the customer. Everything on a task stays internal: what a customer sees lies in tables of the service desk (`service-desk.md`, I-01) | Open |

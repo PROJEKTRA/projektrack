@@ -6,6 +6,8 @@
  */
 
 use App\Audit\AuditLog;
+use App\Authorization\PortalGate;
+use App\Files\ScanRefused;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\SecurityTxtController;
@@ -17,7 +19,9 @@ use App\Http\Middleware\EnsureTwoFactorEnrolled;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HideTwoFactorSecret;
+use App\Http\Middleware\KeepToPortal;
 use App\Http\Middleware\LookAsPreview;
+use App\Http\Middleware\OfferInstaller;
 use App\Http\Middleware\RedirectToHttps;
 use App\Http\Middleware\RefuseOptionsRequests;
 use App\Http\Middleware\RequireFreshConfirmation;
@@ -67,8 +71,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Global, in this order: headers wrap every response (also the unknown-host 404),
-        // then the tenant is resolved from the host before sessions or auth run.
-        $middleware->prepend([SetSecurityHeaders::class, RefuseOptionsRequests::class, ResolveTenant::class]);
+        // then the tenant is resolved from the host before sessions or auth run. Where nothing
+        // is installed yet, the pages of the installer answer instead (S-1874).
+        $middleware->prepend([SetSecurityHeaders::class, RefuseOptionsRequests::class, OfferInstaller::class, ResolveTenant::class]);
         // Plain HTTP goes to HTTPS on that known host (BL-039), after the configured
         // proxy is believed (TrustProxies), so isSecure() is right behind it.
         $middleware->append(RedirectToHttps::class);
@@ -84,6 +89,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'throttle' => ThrottleRequests::class,
         ]);
 
+        // Somebody who is signed in and opens the page of the sign-in.
+        $middleware->redirectUsersTo(fn (Request $request): string => app(PortalGate::class)->visitor($request) === null ? route('dashboard') : PortalGate::start());
+
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         // Shared link addresses never land in the session (S-0987).
@@ -94,6 +102,8 @@ return Application::configure(basePath: dirname(__DIR__))
             UniformResponseTime::class,
             UseInvitationBroker::class,
             SetLocale::class,
+            // Behind the language, so that its 404 can be read.
+            KeepToPortal::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
@@ -110,6 +120,15 @@ return Application::configure(basePath: dirname(__DIR__))
             if (app(TenantContext::class)->has()) {
                 app(AuditLog::class)->record('security.cross_tenant_write', null, ['refused' => $e->getMessage()]);
             }
+        });
+
+        // Neither does the entry that a file was refused as malware, wherever a transaction took it back (S-1973).
+        $exceptions->render(function (ScanRefused $e): null {
+            if (app(TenantContext::class)->has() && ! app(AuditLog::class)->wrote('files.refused')) {
+                app(AuditLog::class)->record('files.refused', null, $e->entry ?? ['reason' => $e->reason]);
+            }
+
+            return null;
         });
 
         // A wrong method says as much as a wrong path: nothing (S-0986, INV-08).

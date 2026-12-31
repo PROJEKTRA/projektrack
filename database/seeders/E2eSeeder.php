@@ -9,6 +9,7 @@ namespace Database\Seeders;
 
 use App\Auth\TwoFactor\RecoveryCodes;
 use App\Authorization\RoleManager;
+use App\Authorization\UserType;
 use App\I18n\TenantLanguages;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
@@ -25,7 +26,9 @@ use App\SharedLinks\SharedLinks;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Modules\Absences\Domain\AbsenceDay;
 use Modules\Absences\Domain\AbsenceRequest;
 use Modules\Absences\Domain\WorkingTime;
@@ -34,6 +37,7 @@ use Modules\Ai\Domain\Provider;
 use Modules\Ai\Domain\UseCaseSetting;
 use Modules\Bank\Domain\Accounts;
 use Modules\Crm\Domain\Companies;
+use Modules\Crm\Domain\Contact;
 use Modules\Expenses\Domain\Expense;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
@@ -98,6 +102,8 @@ class E2eSeeder extends Seeder
         'p28' => ['email' => 'e2e-p28@example.test', 'secret' => 'PAGESOFTIMEMONEY', 'locale' => 'bs'],
         'p28ar' => ['email' => 'e2e-p28ar@example.test', 'secret' => 'PAGESFROMTHERIGH', 'locale' => 'ar'],
         // Pages of release 0.29: leave by the hour, departments, Word templates and looks.
+        // Answers requests of customers (tests/e2e/service-desk.spec.ts).
+        'desk' => ['email' => 'e2e-desk@example.test', 'secret' => 'REQUESTSOFCLIENT', 'locale' => 'bs'],
         'p29' => ['email' => 'e2e-p29@example.test', 'secret' => 'LEAVEBYTHEHOURAA', 'locale' => 'bs'],
         'p29ar' => ['email' => 'e2e-p29ar@example.test', 'secret' => 'LEAVEFROMTHERIGH', 'locale' => 'ar'],
         // Release 0.30: the assistant, also from right to left.
@@ -105,6 +111,20 @@ class E2eSeeder extends Seeder
         'p30doc' => ['email' => 'e2e-p30doc@example.test', 'secret' => 'ASSISTANTPAPERAA', 'locale' => 'bs'],
         'p30photo' => ['email' => 'e2e-p30photo@example.test', 'secret' => 'ASSISTANTPHOTOAA', 'locale' => 'bs'],
         'p30ar' => ['email' => 'e2e-p30ar@example.test', 'secret' => 'ASSISTANTRIGHTAA', 'locale' => 'ar'],
+        // Rules and service accounts of 0.33 (tests/e2e/rules.spec.ts), each user for one test.
+        'p33' => ['email' => 'e2e-p33@example.test', 'secret' => 'RULESWITHOUTAMAN', 'locale' => 'bs'],
+        'p33ar' => ['email' => 'e2e-p33ar@example.test', 'secret' => 'RULESFROMTHERIGH', 'locale' => 'ar'],
+        // Release 0.34: hours of people on a work package and the capacity by week (tests/e2e/planning.spec.ts).
+        'p34' => ['email' => 'e2e-p34@example.test', 'secret' => 'HOURSOFSOMEBODYA', 'locale' => 'bs'],
+        'p34ar' => ['email' => 'e2e-p34ar@example.test', 'secret' => 'HOURSFROMTHERIGH', 'locale' => 'ar'],
+        // Release 0.35: a product from its goal to a shared roadmap, also from right to left.
+        'p35' => ['email' => 'e2e-p35@example.test', 'secret' => 'PRODUCTWITHAGOAL', 'locale' => 'bs'],
+        'p35ar' => ['email' => 'e2e-p35ar@example.test', 'secret' => 'PRODUCTFROMRIGHT', 'locale' => 'ar'],
+        // The first day of the service desk, and a draft of a reply (tests/e2e/service-start.spec.ts).
+        'deskstart' => ['email' => 'e2e-deskstart@example.test', 'secret' => 'FIRSTDAYOFDESKAA', 'locale' => 'bs'],
+        // What is what (tests/e2e/what-is-what.spec.ts, S-2116).
+        'what' => ['email' => 'e2e-what@example.test', 'secret' => 'WHATISTHISTHINGA', 'locale' => 'bs'],
+        'whatar' => ['email' => 'e2e-whatar@example.test', 'secret' => 'WHATFROMTHERIGHT', 'locale' => 'ar'],
         'p16fa' => ['email' => 'e2e-p16fa@example.test', 'secret' => 'PAGEFIELDSADMINA', 'locale' => 'bs'],
         'p16fv' => ['email' => 'e2e-p16fv@example.test', 'secret' => 'PAGEFIELDSVIEWER', 'locale' => 'bs'],
         'p16pa' => ['email' => 'e2e-p16pa@example.test', 'secret' => 'PAGEPORTFOLIOADM', 'locale' => 'bs'],
@@ -221,7 +241,7 @@ class E2eSeeder extends Seeder
                     'password' => self::PASSWORD,
                     'locale' => $user['locale'],
                     'two_factor_secret' => encrypt($user['secret']),
-                    'two_factor_recovery_codes' => json_encode(in_array($key, ['phone', 'users', 'qr', 'people', 'roles', 'setup', 'passkey', 'display', 'p29', 'p29ar'], true) ? array_map(RecoveryCodes::hash(...), self::RECOVERY_CODES) : []),
+                    'two_factor_recovery_codes' => json_encode(in_array($key, ['phone', 'users', 'qr', 'people', 'roles', 'setup', 'passkey', 'display', 'p29', 'p29ar', 'p33', 'p33ar'], true) ? array_map(RecoveryCodes::hash(...), self::RECOVERY_CODES) : []),
                     'two_factor_confirmed_at' => now(),
                     // The product tour (S-1714) does not start by itself over the pages under test.
                     'tour_seen_at' => $key === 'tour' ? null : now(),
@@ -256,7 +276,7 @@ class E2eSeeder extends Seeder
             TimeEntry::query()->create(['user_id' => $users['status']->id, 'project_id' => $status->id, 'work_package_id' => $statusPackage->id, 'work_date' => now()->startOfMonth()->subDays(9)->toDateString(), 'duration_minutes' => 45, 'billable_minutes' => 45, 'description' => 'Open entry', 'status' => 'draft']);
 
             // Somebody who can book on the project enters expenses (S-0999).
-            foreach (['flow', 'p30photo'] as $key) {
+            foreach (['flow', 'p30photo', 'p34', 'p34ar'] as $key) {
                 ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $users[$key]->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
             }
 
@@ -309,14 +329,14 @@ class E2eSeeder extends Seeder
             app(Quotes::class)->save($quote, ['title' => 'Seeded quote', 'valid_until' => now()->addDays(30)->toDateString(), 'discount_ppm' => 0, 'intro' => 'Hello', 'closing' => null, 'lines' => [['id' => null, 'kind' => 'item', 'job_role_id' => null, 'description' => 'Consulting', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '100', 'unit_cost' => null, 'discount_ppm' => 0, 'rate_class' => 'standard', 'choice' => 'included']]], $users['access'], true);
             $sent = app(Quotes::class)->send($quote, [], $users['access']);
             foreach (self::SHARED as $i => $token) {
-                app(SharedLinks::class)->create($users['access'], QuoteLink::TYPE, $sent->id, QuoteLink::ACTIONS, password: $i === 0 ? null : self::PASSWORD)['link']->forceFill(['token' => SharedLinks::hash($token)])->save();
+                app(SharedLinks::class)->create($users['access'], QuoteLink::TYPE, $sent->id, null, QuoteLink::ACTIONS, password: $i === 0 ? null : self::PASSWORD)['link']->forceFill(['token' => SharedLinks::hash($token)])->save();
             }
 
             // A customer of its own, so its history and its rounding belong to one test (S-1834, S-1836).
             $rounding = app(Companies::class)->create(['company' => ['name' => 'Rounding customer', 'kind' => 'customer', 'document_locale' => 'bs', 'currency' => 'BAM', 'payment_days' => 14, 'einvoice_format' => 'pdf'], 'tax' => ['tax_status' => 'domestic', 'country_code' => 'BA', 'tax_number' => '4200000000001'], 'address' => ['line1' => 'Testna 5', 'line2' => null, 'city' => 'Travnik', 'postal_code' => '72270', 'region' => null, 'country_code' => 'BA']], $users['customerpage']);
             Project::query()->create(['number' => 'E2E-7', 'name' => 'Rounding project', 'company_id' => $rounding->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'BAM', 'start_date' => now()->startOfMonth()->toDateString()]);
 
-            $this->business();
+            $this->business($users['desk'], $project);
 
             app(TenantLanguages::class)->setActive('ar', true, $users['bs']);
         });
@@ -351,7 +371,7 @@ class E2eSeeder extends Seeder
      * The key pair is made here and its secret part forgotten. Its public part goes only into the configuration that
      * tests/e2e/serve.ts cached for this server, so the keys of the release (config/license-keys.php) stay as they are.
      */
-    private function business(): void
+    private function business(User $desk, Project $project): void
     {
         $cache = app()->getCachedConfigPath();
         if ($cache !== base_path(self::CONFIG_CACHE) || ! is_file($cache)) {
@@ -373,7 +393,7 @@ class E2eSeeder extends Seeder
         ], sodium_crypto_sign_secretkey($pair)));
         app()->forgetScopedInstances();
 
-        foreach (['ai', 'einvoice_inbound', 'command_window'] as $module) {
+        foreach (['ai', 'einvoice_inbound', 'command_window', 'automation', 'automation_pro', 'product', 'planning', 'signoff', 'dunning'] as $module) {
             app(TenantModules::class)->enable($module);
         }
         // The model of the assistant is a small server inside its test (tests/e2e/assistant.spec.ts).
@@ -382,7 +402,22 @@ class E2eSeeder extends Seeder
         UseCaseSetting::query()->create(['use_case' => 'command_window.command', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['commands']]);
         UseCaseSetting::query()->create(['use_case' => 'command_window.document', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['documents', 'commands']]);
         UseCaseSetting::query()->create(['use_case' => 'command_window.picture', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['pictures']]);
-        foreach (['command_window', 'einvoice_inbound', 'ai'] as $module) {
+        UseCaseSetting::query()->create(['use_case' => 'servicedesk.reply', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['texts']]);
+        UseCaseSetting::query()->create(['use_case' => 'servicedesk.sort', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['texts']]);
+        // A contact of the customer who has set a password already, and the project for requests (S-1893, S-1994).
+        app(TenantModules::class)->enable('servicedesk');
+        $contact = Contact::query()->where('email_normalized', self::CONTACT_EMAIL)->sole();
+        $anna = User::query()->forceCreate(['name' => 'Anna Contact', 'email' => self::CONTACT_EMAIL, 'password' => self::PASSWORD, 'email_verified_at' => now(), 'user_type' => UserType::Portal, 'locale' => 'en']);
+        app(RoleManager::class)->assign($anna, Role::query()->where('key', 'customer')->sole());
+        // By table: the source of the Community edition names no class of a commercial module.
+        $row = fn (array $values): array => ['id' => (string) Str::ulid(), 'tenant_id' => $desk->tenant_id, 'company_id' => $contact->company_id, 'created_at' => now(), 'updated_at' => now(), ...$values];
+        DB::table('portal_accounts')->insert($row(['user_id' => $anna->id, 'contact_id' => $contact->id, 'sees_all' => false, 'invited_by' => $desk->id, 'invited_at' => now(), 'confirmed_at' => now()]));
+        DB::table('service_places')->insert($row(['project_id' => $project->id]));
+        // A mail nobody knows, which waits for a decision (S-1977).
+        DB::table('service_inbound_mails')->insert(array_diff_key($row(['mailbox_id' => (string) Str::ulid(), 'uid' => 1, 'status' => 'waiting', 'reason' => 'unknown', 'email' => 'nina.with.a.rather.long.address@somewhere-else.example.test', 'arrived_at' => now(),
+            'sender' => Crypt::encryptString('Nina Nova'), 'subject' => Crypt::encryptString('A question about the scanner'), 'body' => Crypt::encryptString("Hello,\nthe scanner is slow since Monday.\nNina")]), ['company_id' => true]));
+
+        foreach (['dunning', 'signoff', 'planning', 'product', 'automation_pro', 'automation', 'command_window', 'einvoice_inbound', 'ai', 'servicedesk'] as $module) {
             app(TenantModules::class)->disable($module);
         }
         DB::table('instance_licenses')->update(['is_active' => false]);

@@ -10,10 +10,8 @@ namespace App\Http\Controllers\Admin;
 use App\Audit\AuditLog;
 use App\Auth\LoginThrottle;
 use App\Auth\Passkeys\UserPasskey;
-use App\Auth\PasswordTokens;
 use App\Auth\Sessions;
 use App\Authorization\ChangeableUsers;
-use App\Authorization\RoleManager;
 use App\Authorization\UserType;
 use App\Concerns\PasswordValidationRules;
 use App\Http\Controllers\Controller;
@@ -29,14 +27,12 @@ use App\Users\People;
 use App\Users\PeopleList;
 use App\Users\UserLinks;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Throwable;
@@ -70,8 +66,9 @@ class UserController extends Controller
         }
         $ids = array_values(array_map(fn (User $u): string => $u->id, $page->items()));
         // The last sign-in of each person on the page, from the audit log.
-        $lastLogin = AuditEntry::query()->where('action', 'auth.login')->whereIn('actor_id', $ids)
-            ->groupBy('actor_id')->selectRaw('actor_id, max(occurred_at) as at')->pluck('at', 'actor_id');
+        $lastLogin = User::query()->whereIn('id', $ids)->select('id')
+            ->selectSub(AuditEntry::query()->whereColumn('actor_id', 'users.id')->where('action', 'auth.login')->orderByDesc('occurred_at')->limit(1)->select('occurred_at'), 'at')->toBase()->pluck('at', 'id');
+        $locks = $throttle->accountLocks(array_values(array_map(fn (User $u): string => $u->email, $page->items())));
         // Invited, but never acted themselves: the invitation is unused even after its link ran out (QA-61).
         $unused = array_flip($this->people->unusedInvitations($ids));
 
@@ -85,11 +82,12 @@ class UserController extends Controller
                 'active' => $u->deactivated_at === null,
                 'anonymous' => $u->anonymized_at !== null,
                 // Seconds left of a sign-in lock after failed attempts (BL-005); 0 when none.
-                'locked_seconds' => $throttle->accountLock($u->email),
+                'locked_seconds' => $locks[$u->email],
                 'invitation_open' => $invited->has($u->email) || isset($unused[$u->id]),
                 'last_login' => is_string($lastLogin->get($u->id)) ? CarbonImmutable::parse($lastLogin->get($u->id), 'UTC')->toIso8601ZuluString() : null,
                 'roles' => $held->get($u->id)?->pluck('role_id')->all() ?? [],
                 'skills' => $u->skills, 'languages' => $u->languages,
+                'first_day' => $u->first_day?->toDateString(), 'last_day' => $u->last_day?->toDateString(),
                 // Links of modules, such as the hourly rate (BL-071); none for portal users or leavers.
                 'links' => $u->user_type !== UserType::Portal && $u->deactivated_at === null ? $links->for($actor, $u) : [],
             ]),
@@ -166,6 +164,15 @@ class UserController extends Controller
         return self::toList();
     }
 
+    /** First and last day in the company (S-2034). */
+    public function employ(Request $request, string $user): RedirectResponse
+    {
+        $this->people->employ($this->currentUser($request), $user, $request->all());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.saved')]);
+
+        return self::toList();
+    }
+
     /**
      * A link to set a new password, as "Forgot password" sends it (QA-61). The
      * administrator never sees the password. Audited.
@@ -231,23 +238,9 @@ class UserController extends Controller
      * address. Booked time and issued documents keep their people: such a
      * person is refused and can be deactivated instead.
      */
-    public function destroy(Request $request, string $user, RoleManager $manager, AuditLog $audit, PasswordTokens $tokens): RedirectResponse
+    public function destroy(Request $request, string $user): RedirectResponse
     {
-        $actor = $this->currentUser($request);
-        $person = $this->changeable($actor, $user);
-
-        try {
-            DB::transaction(function () use ($person, $manager, $audit, $actor, $tokens): void {
-                if ($manager->isOnlyAdministrator($person)) {
-                    throw ValidationException::withMessages(['user' => __('core:users.last_admin')]);
-                }
-                $tokens->forget($person);
-                $audit->record('users.deleted', $person, [], $actor);
-                $person->delete();
-            });
-        } catch (QueryException) {
-            throw ValidationException::withMessages(['user' => __('core:users.in_use')]);
-        }
+        $this->people->delete($this->currentUser($request), $user);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.deleted')]);
 
         return self::toList();

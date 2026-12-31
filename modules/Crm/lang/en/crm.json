@@ -241,5 +241,10 @@
     "assistant.several": "Several customers have this VAT number or this name and town. Look at them before you add another one.",
     "assistant.other_town": "The town or the postal code is another one. If the customer moved to another country, change address and tax status on the page of the customer instead.",
     "assistant.contact": "Contact",
-    "assistant.not_here": "Also named, but not changed here: {fields}. Check it on the page of the customer."
+    "assistant.not_here": "Also named, but not changed here: {fields}. Check it on the page of the customer.",
+    "field.account_owner": "Person in charge",
+    "hint.account_owner": "Who of you knows this customer best. Rules of the service desk can give its requests to this person first. It gives no rights and opens no project.",
+    "owner.nobody": "Nobody in charge",
+    "owner.left": "{count, plural, one {# customer has} other {# customers have}} nobody in charge any more: the person has left.",
+    "validation.attributes.account_owner_id": "person in charge"
 }

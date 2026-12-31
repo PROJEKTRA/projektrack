@@ -36,6 +36,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
@@ -54,6 +55,7 @@ use Modules\Crm\Domain\Contact;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Domain\ContactStatusReports;
+use Modules\Projects\Domain\HealthRules;
 use Modules\Projects\Domain\Milestone;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
@@ -163,12 +165,17 @@ function psrApproved(int $minutes, int $period = 0, int $open = 0): void
     {
         public function __construct(private int $minutes, private int $period, private int $open) {}
 
-        public function byWorkPackage(string $projectId): array
+        public function byWorkPackage(string|array $projectIds, ?string $from = null, ?string $to = null): array
         {
             return ['a' => ['minutes' => $this->minutes, 'billable_minutes' => $this->minutes, 'contracts' => []]];
         }
 
         public function byRole(array $contractIds, ?string $from, ?string $to): array
+        {
+            return [];
+        }
+
+        public function openByContract(array $contractIds, string $from, string $to): array
         {
             return [];
         }
@@ -283,12 +290,17 @@ it('shows live figures on a draft: time, plan and the milestones of the period o
     psrBooked(4200);
     app()->bind(ApprovedMinutes::class, fn () => new class implements ApprovedMinutes
     {
-        public function byWorkPackage(string $projectId): array
+        public function byWorkPackage(string|array $projectIds, ?string $from = null, ?string $to = null): array
         {
             return ['a' => ['minutes' => 3000, 'billable_minutes' => 2900, 'contracts' => []], 'b' => ['minutes' => 600, 'billable_minutes' => 600, 'contracts' => []]];
         }
 
         public function byRole(array $contractIds, ?string $from, ?string $to): array
+        {
+            return [];
+        }
+
+        public function openByContract(array $contractIds, string $from, string $to): array
         {
             return [];
         }
@@ -448,7 +460,7 @@ it('freezes the figures at approval', function () {
     app(WorkBreakdown::class)->add($project, ['name' => 'Test', 'billable' => true, 'planned_minutes' => 500], null);
     $project->update(['budget_minutes' => 1000]);
     Milestone::query()->sole()->update(['status' => 'reached']);
-    expect($project->refresh()->health(20000))->toBe('red');
+    expect(app(HealthRules::class)->health($project->refresh(), 20000))->toBe('red');
 
     foreach ([psrPage($project->id)->json('props.reports.0.figures'), psrApi($token)->getJson($url)->json('data.0.figures')] as $now) {
         expect($now['booked_minutes'])->toBe(4200)->and($now['approved_minutes'])->toBe(3600)->and($now['planned_minutes'])->toBe(6000)->and($now['budget_minutes'])->toBe(18000)
@@ -1635,6 +1647,29 @@ it('tells nothing when no report is approved, and states how many were checked a
     expect(psrFindings()->findings()[0]->detail)->toBe('checked 3/3, verified 2')->and(psrFindings()->findings()[0]->ok)->toBeTrue();
 });
 
+it('proves an approved report after the command changed the key (S-1881)', function () {
+    $dir = sys_get_temp_dir().'/seal-key-'.bin2hex(random_bytes(6));
+    foreach (['app', 'framework', 'logs'] as $folder) {
+        mkdir("{$dir}/site/{$folder}", 0700, true);
+    }
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $report = psrSealed($project, $admin);
+    app()->useStoragePath($dir.'/site');
+    app()->useEnvironmentPath($dir);
+    app()->loadEnvironmentFrom('.env');
+    file_put_contents($dir.'/.env', 'APP_KEY='.($old = config()->string('app.key'))."\n");
+    config(['app.previous_keys' => []]);
+
+    $this->artisan('projektrack:key:rotate')->assertSuccessful();
+    app(TenantContext::class)->set($this->tenant);
+    expect(config('app.key'))->not->toBe($old)->and(app(StatusReports::class)->intact($report->refresh()))->toBeTrue();
+    DB::table('project_status_reports')->where('id', $report->id)->update(['health' => 'red']);
+    expect(app(StatusReports::class)->intact($report->refresh()))->toBeFalse();
+    File::deleteDirectory($dir);
+});
+
 it('names a report whose key is unknown with the word key, and a changed one without it', function () {
     $project = psrProject();
     $admin = psrUser('admin');
@@ -1784,7 +1819,7 @@ it('reads the hours, the open entries and the late entries of the period with fo
     });
 
     $rows = psrPage($project->id)->assertOk()->json('props.reports');
-    $entries = count(array_filter($sql, fn (string $s): bool => str_starts_with($s, 'select') && (str_contains($s, '"time_entries"') || str_contains($s, '`time_entries`'))));
+    $entries = count(array_filter($sql, fn (string $s): bool => str_starts_with(ltrim($s, '('), 'select') && (str_contains($s, '"time_entries"') || str_contains($s, '`time_entries`'))));
 
     // The totals of the project once (booked, approved), then two sums, one count and one sum up to the end (with the late entries) per draft.
     expect($rows)->toHaveCount(4)->and($entries)->toBe(2 + 4 * 4)

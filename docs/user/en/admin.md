@@ -35,6 +35,8 @@ Rows that are wrong or already there are left out. Correct them and send the sam
 
 Need somebody for a project? Under **More** choose **Skills and languages** and note what a person can do and which languages they speak. The field **Name, address, skill or language** above the list then finds them by it. The person sees the entries in their profile, and they are part of the export of their data. Note only what the work needs.
 
+Under **More** > **First and last day** you enter from when to when a person is in the company. Hours to work count only between these days, for example in the hours of a sprint: with Wednesday as the first day the week has three days. An empty day means it is not known. The account stays open after the last day; deactivate it as well. Only who manages people sees both days, and they are part of the export of the data of the person. The overtime is counted as before.
+
 If a device is lost, **Remove passkeys** under **More** ends the sign-in with every passkey of the person. **Reset two-factor** does the same.
 
 <!-- help: admin/Departments -->
@@ -44,7 +46,7 @@ Under **Users** > **Departments** you group people, for example "Design" with si
 
 You can then look at one department in **Users**, in the team calendar and in **Absences > Working hours (plan)**. There the people stand below each other with target, booked hours and overtime of the year; a click on a name opens the person.
 
-A department gives nobody a right, not even its lead: what a person may see and do comes from the roles. In the team calendar only departments with somebody you may see are offered; so everybody who sees a colleague there can find out their department, and its name should tell nothing confidential. When you delete a department, its people stay without one.
+A department gives nobody a right: what a person may see and do comes from the roles. The one exception is the lead, who may see the utilization of the team where the company shows it. For this reason nobody can make themselves the lead who may not see the utilization of others anyway. In the team calendar only departments with somebody you may see are offered; so everybody who sees a colleague there can find out their department, and its name should tell nothing confidential. When you delete a department, its people stay without one.
 
 <!-- help: admin/Roles admin/Role -->
 ## Roles and rights
@@ -75,15 +77,17 @@ This cannot be undone. Issued invoices, approved service reports and signatures 
 <!-- help: admin/ContactData -->
 ## Data of an outside person
 
-A contact of a customer asks what you store about them, or wants to be removed? Such a person has no account, so you search by e-mail address. Open **Users** and choose **Data of an outside person**. This takes the right for data requests (`core.data_requests.manage`) and a confirmation of who you are.
+A contact of a customer asks what you store about them, or wants to be removed? Search by e-mail address; it does not matter whether the contact has an account of the customer portal. Open **Users** and choose **Data of an outside person**. This takes the right for data requests (`core.data_requests.manage`) and a confirmation of who you are.
 
 1. Enter the **E-mail address of the person** and choose **Search**. The page shows what is stored under this address, by area.
 2. Choose **Download the file** for a ZIP with one readable file for each area. Give it to that person only.
 3. Choose **Remove for good** and confirm. This asks for your code every time.
 
-- What goes: the contact at customers, and the address on links, status reports and quotes that led to nothing. A quote led to nothing when no version was accepted and all were declined or ended more than 90 days ago. Open links for the address end.
+- What goes: the contact at customers, and the address on links, status reports and quotes that led to nothing. A quote led to nothing when no version was accepted and all were declined or ended more than 90 days ago. Open links for the address end. In automation, the address and the full name go from the log of rules, from questions for an approval and from what is kept to try rules on; a rule that still waits with the name stops.
 - What stays as proof: to whom invoices, reminders and open or accepted quotes went, with their links, who was asked for an approval, and what was signed.
-- Before you remove, the page warns you when a customer would be left without anybody who gets the invoices, when a private person is a customer themselves, and when an account uses the address. The account is not touched.
+- From the customer portal also go the account, the messages, answers and files of the person, and the address on mails. The requests stay under their number, with "Former contact" and the booked time. Replies of your team and notes stay. In time that was already handed in the subject can still stand in the text, and so on service reports and invoices; files somebody copied to the task stay as well. In the file for the person, uploaded files are listed by name only.
+- If you remove the name of a contact with an account under **Users** instead, the page of the person says the same, and that the contact at the customer stays. Remove that one here.
+- Before you remove, the page warns you when a customer would be left without anybody who gets the invoices, when a private person is a customer themselves, and when somebody of your company uses the address. The account of a person of your company is not touched. For the portal it lists requests that are still open and replies in which the name stands: read those and remove the text if needed.
 
 Removing cannot be undone. The name can still stand on documents, in texts and in backups. If the person uses several addresses, search for each. The address appears neither in the address of a page nor in the audit log; the log keeps who did it, when, how many entries there were in each area, and the numbers of the customers.
 
@@ -127,6 +131,10 @@ Protected pages ask for a code of your authenticator app or a recovery code (wit
 3. Need another language? Choose **Copy a language**, then **Export**, translate and **Import**.
 4. Open **Brand**. Set **Product name**, **E-mail sender name**, **Logo**, **Icon of the browser tab** and **Primary color**, then **Save**. The icon is a square image of its own, so a wide logo does not spoil it; without one the tab shows the logo.
 
+Under **Own addresses** enter your **Legal notice**, **Privacy** and **Terms**, only with https. They stand at the foot of the sign-in and of every page a customer opens by a link, and in the menu of each person. **Help** takes an address with https or an e-mail address and stands in the help of the program. What you leave empty is not shown.
+
+With a license of the Enterprise edition, or one with the add-on for it, **Show the line of the maker** can be switched off. When the license ends, the line is back. **About** always shows the licenses of the program and its parts, in every edition.
+
 Français, Español, العربية and فارسی are marked **Preview**: translated by machine and not yet checked. Activate one and people can choose it in their profile. It cannot be the organization language, and documents to customers never use it. Texts you change under **Edit texts** are used at once. Exports for the accountant, the bank file and what rules send use the organization language then. For a version of your own for people, copy the preview as a regional language, for example `fr-FR`; for the organization and its documents such a copy counts as a preview too.
 
 Dates in another calendar or numbers in other digits are the choice of each person: **Settings** > **Profile** > **Regional format**. The organization can choose digits only.
@@ -148,9 +156,11 @@ A customer wants the service report in its own form? Open **Service reports** an
 
 A report takes the nearest template: that of its customer in its language, then that of the customer, of the language, and last the one for all. The new one replaces the old one for the same choice. Approved reports keep their files, also when you change or remove the template.
 
+Office programs sometimes leave parts in a file that nothing in the document refers to, for example from an older version. The page says how many there are. No report gives them out, also not from a template you uploaded earlier.
+
 A template is only for the DOCX file. The PDF keeps the look of the program, and it is the PDF that goes out by e-mail. A report on a person never takes a template.
 
-Refused are files with macros, comments or tracked changes, with pictures or fields taken from elsewhere, and files over 5 MB. The message says what to change.
+Refused are files with macros, comments or tracked changes, with hidden text (also in footnotes, or hidden by a style), with text in a header or footer that is switched off, with pictures or fields taken from elsewhere, and files over 5 MB. The message says what to change.
 
 <!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## License
@@ -171,6 +181,30 @@ Refused are files with macros, comments or tracked changes, with pictures or fie
 
 **License** and **System check** are shown only to administrators of the company that operates the installation.
 
+<!-- help: admin/Updates -->
+## Updates
+
+Shown only to administrators of the company that operates the installation.
+
+1. Open **Updates**. The page shows the version that runs, newer versions and security notices, if somebody switched looking for them on.
+2. Get the ZIP of the new version with `SHA256SUMS` and `SHA256SUMS.sig`. Put the three files into the folder `storage/releases` with the file manager of your host. Do not rename them.
+3. Choose **Check**. The result appears after a minute: whether the maker signed the release, what is missing on the server, how long the update takes and what it changes.
+4. Is there no key for backups yet, choose **Make the key for backups** and save the file away from the server. You see it only once.
+5. Choose **Update now** and enter your password. Leave the page open. The pages close for everybody for some minutes, then the new version runs.
+6. Is all well, choose **All is well: delete the way back**. After 24 hours that happens by itself.
+
+If something fails, the version from before runs again by itself, with the data from before, and you get an e-mail.
+
+**By hand**, for example with PostgreSQL:
+
+1. Make a backup and copy it off the server: `php artisan projektrack:backup`
+2. Close the pages: `php artisan down`
+3. Unpack the ZIP into a new folder. Copy `.env` and `storage/app` from the old one.
+4. In the new folder: `php artisan projektrack:install`
+5. Let the domain and the scheduler point to the new folder.
+
+If step 4 fails, restore the database from the backup and run `php artisan up` in the old folder.
+
 <!-- help: Absences::Manage Absences::Approvals Absences::WorkingTime Absences::Overtime Absences::UsualTimes -->
 ## Absences
 
@@ -187,7 +221,7 @@ To let one person decide for another, choose **Who approves** in **Absences > Va
 
 Under **Who approves** you can also choose **The leads of the projects**: then whoever leads a project of the person decides, and one of them is enough. Who has no project, or leads all of them alone, asks everybody with the right. A lead decides only on people whom somebody with the right to choose members in the whole company has put into the project, by default administrators and controllers. No lead gets a say about a person by adding them: when a lead adds somebody, or makes somebody else a lead, it does not count here, and everybody with the right decides. The same holds for everybody who was in a project before version 0.29, people and leads. To change that, an administrator adds both the person and the lead to the project once more, each with the same role; nothing else changes for them. For somebody who may create projects or choose their members this choice does not count either: everybody with the right decides.
 
-With **Deputies approve time and expenses** in the settings of the module, the deputy named in an approved absence can also approve the time and expenses the absent person may approve, from the first to the last day of the absence. The deputy never decides on own time or expenses and gets no other right: no paying back and no access to projects. If the role of the absent person requires two-factor authentication, the deputy needs it too. The log says who decided and for whom. A half day off lends the right for the whole day. Somebody who is back early, or whoever decides on their absences, ends it with **End deputy**: the absence stays as it is. The setting is off until you switch it on.
+With **Deputies approve time and expenses** in the settings of the module, the deputy named in an approved absence can also approve the time and expenses the absent person may approve, from the first to the last day of the absence. The deputy never decides on own time or expenses and gets no other right: no paying back and no access to projects. If the role of the absent person requires two-factor authentication, the deputy needs it too. The log says who decided and for whom. A half day off lends the right for the whole day. Somebody who is back early, or whoever decides on their absences, ends it with **End deputy**: the absence stays as it is. The setting is off until you switch it on. With Advanced automation the setting also covers approvals that rules ask for; when the deputy may not answer because the request or the rule is their own, the owner of the rule is told.
 
 **Carry over** in **Absences > Vacation and holidays** turns the days left of the last year into **From last year** for everybody. Days in requests that nobody has decided on yet are listed first and are not carried. If such a request is rejected or cancelled later, the page offers the rest for each person; nothing changes until you choose it. If somebody takes days of the old year after the carry-over, the page says that fewer are left and corrects the number for that person, so no day counts twice. Before you confirm, the window shows how many days go over and names: whose number entered by hand is replaced, who came during the last year without a number of their own (the whole vacation of the company counts for them), and who took more than there was (nothing is taken off the new year). Nothing is carried for people added in the new year: enter what they bring along. You can carry over from December on. Whether days left end is a question of law and contract, and a contract cannot go below the law: ask before you let them lapse. Days carried over can also end during the year; Projektrack does not end them and warns nobody.
 
@@ -203,6 +237,7 @@ Companies in the United States also have **Absences > Overtime for payroll**: bo
 
 1. Switch **Quotes** on in **Admin > Modules**. The data of your company comes from the settings of the invoices.
 2. In **Admin > Settings** set how many days a new quote is valid and its closing text, for example the terms of payment.
+3. If a second person has to approve large quotes, set the amount under **Quotes need a second person from this amount on**, and the same for invoices in their settings. It is off until you enter an amount. At least two people need the right **Approve quotes of others** or **Approve invoices of others**; administrators and controllers have it. Changing the amount later or taking it away asks who you are and is written into the audit log. Each document is measured alone: several small ones for one job are not added up, but the credit notes on one invoice are. The amount is in the currency of the company, which cannot be changed after the first quote, invoice or exchange rate. It does not see large discounts: only what is left after them counts. The approval says that a second person looked at the document; it is not a legal or tax check.
 
 Costs, margin and the costing (XLSX) are only for people with the permission `rates.view_cost`. By default administrators, controllers and project leads see all quotes.
 
@@ -240,6 +275,7 @@ Switch **Tasks** and **Workflows** on in **Admin** > **Modules**.
    - **Who**: everyone, the assignee, the reporter, people with a chosen role in the project, or only the project lead. The project lead may take every step.
    - **Not the person who took the step before**: a check by a second person. It also holds for the project lead and for rules. Before the first step, the person who made the task counts. For a step of a rule, its owner and who pressed its button count as well. A task that gets another type starts anew when its status would need this check. Who may change workflows or the types of tasks can also change the check; the audit log keeps it. Where tasks would get around the check, a project lead cannot choose another workflow.
    - **Needs first**: what the task must have, for example a description, booked time or an own field. A field that is not asked for in the task does not hold up the step.
+   - **Needs first: An approval** (with Advanced automation): nobody can take the step by hand, not on the board, not with several tasks at once and not by a program. The task page offers **Ask for approval** instead. Who approves is said by one rule under **Automation**, from the template **Ask for approval of a change**; without such a rule, or with two that fit, nobody is asked and the page says so. Only who may change workflows can set up this rule. After the last yes the task takes the step in the name of who gave it. Nobody approves the step they asked for, and everybody counts once. A no is final for this request: ask again after it. If nobody answers in time, only an approval that the rule asks for under **Otherwise** can still open the step. A task that gets a type with another workflow starts anew when its status is behind an approval there. If Advanced automation is switched off later, the step stays closed and the workflow says so: switch it on again or take the requirement away.
    - **Tell about it**: who gets a notice of the step. Everyone gets one, and only those who may see the task. The person who takes the step gets none.
 
    Under **Versions** you open an earlier version. **Restore** puts it into the form as a proposal; only when you choose **Publish** does it become a new version. Earlier versions stay.
@@ -252,6 +288,69 @@ A project can use other types and workflows, and has its own short name in the t
 Under **Tasks** > **Own fields** you add what your company wants to know of a task: a text, a number, a date, a person, or a choice from a list. Choose the types and projects it is asked for; choose none for all. A required field has to be filled in for every new task. The kind of a field stays; a choice you remove is no longer offered but stays in the tasks that have it.
 
 Deleted tasks and comments are removed for good after 90 days. A task with booked time keeps its number and title, so the time still says what it was for.
+
+<!-- help: ServiceDesk::Settings ServiceDesk::Kinds ServiceDesk::Targets -->
+## Service desk and customer portal
+
+With the **Service desk** module, contacts of your customers send requests in a portal of their own. Each request becomes a task, and your team answers it there. Accounts of customers cost nothing: they do not count as people of your license.
+
+**First steps of the service desk** stands above the queues until every step is done or skipped: a project for the requests, kinds of requests, a mailbox, service times and the first contact. Each step leads to its page. Choose **Skip this step** for one you do not need, for example the mailbox when customers only write in the portal; **Open again** brings it back. Afterwards the steps stand under **Service desk** > **Portal settings**.
+
+To look around first, choose **Add a sample**: an invented customer with three kinds of requests and four requests, marked **Sample**. Nobody gets a mail or a notice, no service time runs, and its kinds are not offered in the portal. **Remove the sample** takes it away; what you use or changed of it stays as your own, and the program names it. The sample needs the rights to set up the portal, to manage kinds of requests and to change customers.
+
+1. Open the page of a customer under **Customers**. In **Customer portal** choose **Set project**: new requests of this customer become tasks there, in the work package you choose. The package decides which contract the time belongs to. Everybody who sees the project reads the titles of its tasks, so a project of its own for requests is best. Without a project, requests wait under **Service desk** > **To be placed** until somebody chooses one.
+2. Next to a contact choose **Invite**. The person gets a mail with a link to set a password; it works for 7 days. **Send again** makes a new link and ends the old one. An address of your own staff cannot be used.
+3. A contact sees only the own requests. Tick **Sees all requests of the customer** for somebody who needs an overview.
+4. **Service desk** > **Kinds of requests**: for each kind, write its name and up to 20 questions in the languages of your customers. A question can fill an own field of the task. **As the customer sees it** shows the form before you save. Without kinds, the portal offers a general request.
+5. **Service desk** > **Portal settings**: the text that greets customers, whether they read only the team or also the name of who answers, whether they need a second step to sign in, and what they read for each status of your tasks. Under **Days in which customers can open a closed request again** you set how long **Not solved** is offered; 14 days unless you change it, 0 for never. **Limits** keep one person or one broken machine from stopping the service desk for all: requests and messages of one account in an hour, new requests of one sender by mail in a day, and mails of all customers in a day. In the portal the text stays in the form and the page says when it goes on; mails above a limit wait under **Unknown senders**. Files of customers have half of your storage, so your own files always find room. You get a notice once a day when a limit is reached, and when 80 % of that half is used.
+6. **Service desk** > **Add queue**: a queue for everybody, for example the urgent requests of one customer, with its own order. **New**, **Mine**, **Waiting for the customer** and **To be placed** are always there. Each person finds in a queue only requests of projects they see.
+7. **Service desk** > **Service times**: within what time you answer and solve. First add **Hours of service**: the week, the time zone, the public holidays of a region, and own days, for example until noon on 24 December. Without the absence calendar, enter public holidays as own days; do the same with holidays the calendar does not know, such as religious ones. Then **Add targets**: minutes to the first reply and to the solution for each priority, for all customers, for one customer or for one contract. The contract counts before the customer, and the customer before all; a contract counts while it runs on the day the request arrives. A target of 60 minutes with service until 16:00 means: what arrives on Friday at 15:30 is due on Monday at 08:30. Open requests keep the targets they arrived with. Two things change them: another priority, while they are not missed, and a work package of another contract. The minutes used so far still count. A time that is never reached within your hours of service is refused. Without targets nothing is shown as late. Under **Portal settings** you mark statuses in which **The service time stands still**, for example while a part is on order; while a request waits for the customer it always does. The mark counts from now on, also for requests that are in the status already. When you change hours of service, open requests are counted by the new ones from that moment on. This needs the right **Manage response times**. Customers never see targets.
+8. **Automation** > **New rule**: hand requests up before somebody notices too late. A rule can start when **A target of a request is close**, when **A target of a request was missed** and when **Nobody has taken a request for a time**; you set that time beside the targets under **Nobody has it after**, it is for your team only and no promise to the customer. The step **Hand the request to a queue or a person** gives it on, at once or after more minutes of service while it is still open. In a queue nobody has it, until somebody there takes it. Example: a queue "Second level" with the mark **Holds only what a rule hands to it** and a **Head of the queue**; the rule "missed" sets the priority to the highest, tells the head, and after 60 minutes hands the request to that queue. Time that stands still does not count for this either. The history of the request says which rule did it. A request without a project starts no rule; who leads the project of the customer is told of its targets.
+9. Requests can also be given out by a rule, so that none lies there until somebody looks. Under **Service desk** > **Change queue** tick the **People of the queue** and choose its head. Then add a rule: it starts when **A request of a customer has arrived in its project**, and its step **Give the request out in a queue** gives it to somebody **in turn**, or to the **least busy**: who has the fewest open requests. You can name a second and a third way for when nobody fits. Whoever is away, has left the project or may not work on requests is passed over and keeps the place in the turn; nobody reads why. When nobody can take it, it stays in the queue and the head is told. What somebody has already stays with them. In the same step you can ask for the right person first: **the person in charge of the customer** (choose them with **Edit** on the page of the customer, also from outside the queue), somebody **with the skills the kind of request needs** (tick them under **Kinds of requests**; they come from the profiles of the people of your queues), or **who speaks the language of the contact**. Once the order has asked for skills, nobody without them gets the request: it stays in the queue, and the head reads what is missing. When a person in charge leaves, **Customers** names the customers nobody is in charge of. Customers read the name of their person only when you turn on **Show customers who is in charge of them** in the **Portal settings**.
+10. Somebody goes on vacation? Turn on **Deputies take over requests** in the **Portal settings**. It works with an approved absence of whole days that names a deputy (module **Absences**). On the first day the deputy gets one message, and the requests whose target ends before the return; the others stay. What is given to the person meanwhile, and requests a customer writes about, go to the deputy, and the history says for whom. Back again, the person takes them back in one click on the page of the service desk, or leaves them there; nothing moves by itself. When the deputy may not open a request, it stays and the head of its queue is told. When the deputy is away too, it goes back to the queue. A head of a queue has a deputy in the same way. Everybody reads only until when somebody is away, never why.
+11. Customers do not answer? Under **Automation** > **New rule** start from **Remind customers who do not answer**. The rule begins when **A request waits for an answer of the customer**. It waits as many days of service as you set, then writes to the contact in their language. The days are those of your service times: holidays and closed days do not count, and nothing leaves outside the hours of service. When the customer answers, the rule ends. When somebody of your team writes, the days begin anew. **Closing is a second step and off at the start:** first turn on **Rules may close requests of customers who do not answer** in the **Portal settings**, then **Remind and close quiet requests** is offered as well. A rule closes only a request that was reminded before, and the notice says how it is opened again: whoever answers within the days you set for that opens the same request, later it becomes a new one that names the old one. Requests of the highest priority stay open unless the rule names them. Such a rule needs the right to answer customers. **What is the difference?** This reminder asks for an answer to a request; the reminder of an invoice asks for a payment and has a page of its own.
+12. How satisfied are your customers? In the **Portal settings** turn on **Ask customers how satisfied they are**, for all or only for some kinds of requests. 24 hours after a request was closed, its contact gets one question in their language, by e-mail and in the portal: one of five steps, and a comment if they like. Opening the link counts nothing, only the button does, so a virus scanner gives no rating. The answer can be changed for 14 days with the same link. When the request is opened again before the 24 hours are over, nobody is asked, and neither is anybody about a request a rule closed because no answer came. Each person is asked at most once in 30 days, and **Do not ask me again** ends the questions for that address; other mails go on. The page of the request shows the answer, or why nobody was asked, and who has the request gets a notice. Behind the link stand only number and title, and in the portal each person sees only the own rating. **What is the difference?** A rating says how the customer feels about a request; **Targets met** says whether you kept to the time you promised. It is about the request, not about a person of your team.
+13. AI can sort requests by kind, queue and priority. First allow the use **Sort requests** under **Administration** > **AI**; it is off until you do. From then on your team can ask for a proposal on the page of a request. To have it for every new request, add a rule: it starts when **A request of a customer has arrived in its project**, and its step is **Let AI sort the request**. Start with **Only propose**: a person takes it with one click. The page of the rule says how many of the last 100 answers were taken or left without a change; when that is good enough, choose **Set it by itself**. The step is there only for who may let AI work by itself (administrators at first). By itself AI never replaces a kind or a queue that somebody chose, and it chooses only from your lists: an answer with anything else is thrown away. If AI is off, over its limit or does not answer, the request arrives all the same, the next step of the rule is taken, and the log says why nothing was sorted. Requests without a project start no rule.
+
+People of a customer find **Help** in the portal: how to write, follow a request and stop mails. They reach only the portal. They never see notes, comments, estimates, prices, files of the task or other customers. To check it, open **Administration** > **Users** and look at the program as that person.
+
+Whoever sent an invitation is told when it is accepted. On their first page, contacts are offered a second step to sign in; they can say **Not now**.
+
+**Close account** signs the person out at once and stops all mails. The requests stay with the customer; choose who gets the answers from now on. Requests only the requester may see are not handed over; the program says how many. If you remove a contact or deactivate the account under **Users**, access and mails end as well. An account deactivated under **Users** can only be invited again by somebody who may manage people, also with a new address. An account closed with **Close account** can be opened again by everybody who may invite. Whoever has used the portal cannot be deleted under **Users**, only deactivated.
+
+Before you reply, the page of a request says so when nobody at the customer would read it: no account and no e-mail reaches anyone.
+
+A project that holds requests of a customer cannot change to another customer: their time would be billed to the wrong one. Close it and open a new project. If the project of a customer is closed or belonged to another customer already, new requests wait under **Service desk** until you choose a project. The task of a request only the requester may see is called "Request" with its number, because everybody in the project reads the title. When you archive a customer, all its accounts close; the program asks before. A contact that gets another address keeps signing in with the old one until you invite the new one. Requests only the requester may see stay with the old account; the program says how many.
+
+A text that must not stand in a message, such as a password, is removed on the page of the request with **Remove text**. Both sides then read when it was removed. This needs the right **Set up the portal and the queues**.
+
+**When the license ends**, staff and customers can still read all requests. Nothing new can be sent: **Reply** and **New request** are gone, and customers read that they should contact you directly, with the help address from **Brand**. Nothing goes to customers by mail. You can still take back: **Close account**, untick **Sees all requests of the customer**, and **Remove text** work. Mails stay in the mailbox and become requests with the time they arrived once a license is there again. Targets that ended meanwhile show as missed; nobody gets notices about old ones. **When you switch the module off**, the program first says how many open requests and accounts of the portal it concerns. Customers then cannot get in; tasks and their time stay. After switching on again everything is as before.
+
+### Requests from programs, and news for other systems
+
+**What it is for:** Your monitoring notices a fault before the customer does. It reports it itself, and the request goes the same way as every other one: into the project of the customer, with its time for the reply. The other way round, another system can learn at once that a request has changed.
+
+- **A program reports a fault:** make an API token under your account with the access **Answer requests of customers and set up the service desk**. The program sends the customer, the kind, the subject and the text. The request shows that it came **by a program (API)**, and no contact gets a mail unless the program names one and asks for a receipt. Contacts who see all requests of the customer read it in the portal. If the kind asks for something, the program has to answer it too. If the program sends the same report again with the same key, there is still only one request. The token can do what its person can do, no more.
+- **Another system is told:** add a webhook (see "Sign-in, apps and webhooks") with the events **Request of a customer: created**, **public answer**, **solved** or **target missed**. The public answer carries its text, because the customer has it already. Choose only an address you trust with it. If you remove the text later, it also goes from the calls the program keeps, but not from the other system.
+- **Stays inside:** internal notes and requests only the requester may see. No webhook tells of them, not even their number.
+
+**What is the difference?** The **public answer** goes to the customer; an **internal note** is a comment of the task for your team. Programs use a different address for each, so nothing goes out by a wrong setting. How to do it: `docs/api/developer-guide.md`.
+
+<!-- help: ServiceDesk::Mailboxes -->
+## Requests by mail
+
+Customers can also write to an address of yours, for example a mailbox only for support. This needs the right **Manage mailboxes for requests**, and the page asks for your password.
+
+1. Open **Service desk** > **Mailboxes** and choose **Add mailbox**. Enter the address customers write to, the mail server (IMAP), user name and password. Some providers need a password for apps.
+2. **Test** only tries the connection. **Test and save** saves the mailbox when the connection works. The password is stored encrypted and never shown again.
+3. Under **Also mails since** you can choose a day. If it stays empty, only mails from now on are read.
+4. Choose **Send a test mail**. When it comes back, the page says that sending and receiving work.
+
+Up to 5 mailboxes are read every 5 minutes. Nothing in the mailbox is changed. A mailbox that is read for e-invoices cannot be used here. If a mailbox cannot be read for 30 minutes, everybody with this right gets a notice, and another one when it works again. The page says which server refuses and why.
+
+The mail of a contact becomes a request of its customer. The sender gets a receipt, at most 5 in an hour. A mail over 15 MB is not taken in: the page shows sender and subject, and you read it in the mailbox. Programs, files with a double ending and other files that are not allowed stay in the mailbox; the request names them with the reason. The same happens to a picture of more than 25 megapixels (20 for PNG and WebP), or when the pictures of one mail have more than 75 together.
+
+If a mail to a customer cannot be delivered, the notice about it goes to the address your mails leave from. To see it on the request, add this address here as a mailbox, or forward it to one.
 
 <!-- help: AutomationPro::Connections -->
 ## Connect other systems
@@ -266,6 +365,20 @@ Without a signature, whoever has the address can start the rule. Does the rule w
 The address of an outgoing connection is kept encrypted; the page shows only its host. The receiver may answer with up to 1 MB. A longer answer ends the call, and the step counts as failed.
 
 Who may let rules send to the outside holds the right `automation_pro.send`. It covers the steps **Send an e-mail** and **Send to another system**. Without it a person can still make rules, but not with these two steps. New companies give it to administrators and project leads. With the update to 0.24, every role that could manage rules got it once. A role it is taken from later does not get it back.
+
+<!-- help: AutomationPro::Accounts -->
+## Let rules run as an account that belongs to nobody
+
+A rule does what its owner may do. When that person leaves, the rule stops. With the module Advanced automation, a rule of the whole company can run as a **service account** instead.
+
+1. Open **Service accounts**, give the account a name and choose its roles. You can give only roles whose rights you have yourself, and never the one of the administrator. Give as few as the rules need: a role of your own for it is best.
+2. Open the rule. Under **Runs as**, choose the account and press **Set who it runs as**.
+
+Nobody can sign in with such an account. It has no password, no address and no token, needs no license and appears in no list of people. It is never asked for an approval. A message to **The owner of the rule** reaches nobody then, and the step fails: choose people instead. The history of a task names the account and the rule.
+
+Whoever changes such a rule or switches it on needs the right **Use and manage service accounts** and every right the account has. Anybody who manages rules of the company can switch it off. A connected app can only switch it off. When a step fails, or the account cannot be used any more, all administrators get a notice, because there is no owner to tell. A rule without a usable account stands still until you let it run as a person or another account.
+
+A company can have five accounts. Making, changing and deleting one, and letting a rule run as one, asks for your password each time and is in the audit log. Connected apps cannot do it. With the update to 0.33 administrators get the new right once.
 
 <!-- help: Ai::Ai -->
 ## AI
@@ -284,6 +397,10 @@ Every change of the settings, models and uses asks you to confirm who you are, e
 You see who used AI, for what and at what cost. The texts are not kept. The instructions to the model are texts ending with `_prompt` under **Admin** > **Languages**.
 
 With Advanced automation, the step **Ask AI** is offered to people with the right "AI in rules". Put **Ask for an approval** after it when its answer goes into an e-mail, a webhook or an invoice: otherwise the rule stops there.
+
+With the service desk, the use **Draft of a reply to a customer** writes drafts that a person reads and sends. For it the messages of your customers go to the provider: say so in the privacy notice for your customers before you switch it on.
+
+The use **Sort requests** sends the title and the first text of a request, and the names of your kinds and queues. Internal notes, prices and data of the contract never go. In the **Portal settings** you can write a **Note on AI and data**: customers read it where they write a new request.
 
 For the **Assistant** (Business edition) switch on the module **Assistant**, then under **What it is used for** each of these you want. The window of the assistant is there only with the first one: documents and pictures need it as well. Documents and pictures are off at first, also where the assistant was set up before:
 
@@ -305,7 +422,7 @@ Open **Connections**.
 
 1. **Sign-in with other accounts**: enter the address, client ID and secret of your OpenID Connect provider, and enter the address shown here at the provider. Nobody gets an account this way: you still invite people, and each person connects the account once under **Settings** > **Connected accounts**.
 2. **Apps (OAuth 2.0)**: register a program that asks people for access. It works with the rights of the person, within what you allow here, and never does what asks for a fresh password, such as issuing invoices.
-3. **Webhooks**: an https address that is called when something happens. The call says what happened to which item, never what is in it. Check the header `X-Signature` with the secret. The address is kept encrypted and only its host is shown again. Answer with at most 1 MB; with a longer answer the call counts as not delivered.
+3. **Webhooks**: an https address that is called when something happens. The call says what happened to which item, not what is in it; only the public answer to a request carries its text. Check the header `X-Signature` with the secret. The address is kept encrypted and only its host is shown again. Answer with at most 1 MB; with a longer answer the call counts as not delivered.
 4. **Chat**: the incoming webhook address of a room of your chat tool. Then rules can use the step **Post to the chat**. The address is kept encrypted and only its host is shown again; **Send test message** says whether it arrives. Without an address nothing is sent. Only people who may manage settings can use the step, and at most 30 messages go out in ten minutes; more are held back. Only public https addresses work, and the text goes as plain text: markup, links and mentions are made harmless.
 
 Secrets are shown once. The REST API is described in `docs/api/openapi.json`.
@@ -325,6 +442,25 @@ You can limit shared links and mails with documents, such as quotes, invoices, d
 3. Open **External sharing** to see the open links that were mailed or copied for an address outside the allowed domains. Choose **Revoke** for one or **Revoke all**. The person can no longer open them; each revocation is in the audit log.
 
 While the rule is set, copying a link of a quote or a sign-off request asks for the address it is meant for; an address outside the allowed domains is refused, and the address is kept with the link. The program cannot check where you then send it. Links copied before this had no address and are not checked. The rule does not apply to the invitations of your own staff.
+
+<!-- help: admin/SignInNetworks -->
+## Sign in only from your networks
+
+If your company works from fixed places only, let people in from there only. A stolen password is then of no use elsewhere.
+
+1. Open **Sign-in networks** and confirm your password. The page shows the address you come from now.
+2. Choose **Add a network**. Your own address is filled in for the first one. Give each one a name, for example the office. Enter one address (`203.0.113.7`) or a whole network (`203.0.113.0/24`, `2001:db8:10::/48`), then **Save networks**.
+
+- Ask your internet provider first whether your address stays the same. If it changes, enter the network it comes from, or do without the list.
+- A list without your own address is refused, so you cannot lock yourself out from the page.
+- If the page shows an address of an internal network (such as `10.0.0.7` or `192.168.1.20`), it asks you to confirm that the server is used only inside your own network. If it can also be opened from the internet, do not confirm: then everybody may seem to come from this one address, and the list keeps nobody out. Ask whoever runs the server first.
+- From elsewhere everybody gets the same answer as for a wrong password, also with a passkey or by another provider. The audit log names the address as the reason when the password was right: then somebody else may know it, so set a new one.
+- Whoever leaves the network with an open session has to sign in again.
+- The list also holds for guests of the company, tokens and connected apps. A program with an address of its own needs that address in the list.
+- Customers with an account for the portal, shared links, signatures and answers to quotes work from everywhere.
+- People who work on the road need a VPN of the company that leads through one of the networks.
+
+If the office gets a new address and nobody comes in any more, whoever runs the server lets everybody in again with a line in `.env`, see the installation guide.
 
 <!-- help: admin/Addresses -->
 ## Address of the workspace

@@ -125,5 +125,14 @@
     "rights.view_help": "Sehen, welche Status Vorgänge durchlaufen und in welcher Reihenfolge. Das Ändern gehört nicht dazu.",
     "rights.design": "Workflows erstellen und ändern",
     "rights.design_help": "Festlegen, welche Status es gibt und wer einen Vorgang weiterschieben darf. Eine Änderung wirkt in allen Projekten, die den Workflow verwenden. Braucht auch „Workflows ansehen“.",
-    "keys.move": "Das gewählte Feld in der Zeichnung verschieben"
+    "keys.move": "Das gewählte Feld in der Zeichnung verschieben",
+    "status.requested": "Beantragt",
+    "status.assessed": "Bewertet",
+    "status.declined": "Abgelehnt",
+    "transition.assess": "Bewerten",
+    "transition.decline": "Ablehnen",
+    "template.change": "Änderung mit Genehmigung",
+    "require.approval": "Eine Genehmigung",
+    "require.approval_off": "Eine Genehmigung (nicht eingeschaltet, niemand kann diesen Schritt machen)",
+    "require.approval_help": "Um eine Genehmigung werden die Personen gebeten, die eine Regel unter Automatisierung nennt, in einer oder mehreren Stufen; nach dem letzten Ja geht der Vorgang von selbst weiter. „Nicht die Person, die den Schritt davor gemacht hat“ ist nur ein zweiter Blick: Jede andere Person darf den Schritt machen."
 }

@@ -725,7 +725,7 @@ Scenario: The office gets a new address
   Then everybody gets in again, and the system check warns until it is taken out
 ```
 
-The API: a token with the scope `core:admin` reads the list. Changing it answers 422, since the page asks for a confirmation of its own; this stands in the list of S-1873.
+The API: a token with the scope `core:admin` reads the list. There is no endpoint to change it, since the page asks for a confirmation of its own; this stands in the list of S-1873.
 
 Off by default, one list for each company. Not in this story: a hidden path for the sign-in, a certificate for each device.
 

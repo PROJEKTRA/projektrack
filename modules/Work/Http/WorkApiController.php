@@ -9,6 +9,7 @@ namespace Modules\Work\Http;
 
 use App\Api\ApiOperation;
 use App\Audit\AuditLog;
+use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\I18n\Strings;
 use Illuminate\Http\JsonResponse;
@@ -34,6 +35,7 @@ use Modules\Work\Domain\IssueTypes;
 use Modules\Work\Domain\Pql\PqlError;
 use Modules\Work\Domain\Pql\PqlWords;
 use Modules\Work\Domain\Sprints;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class WorkApiController extends Controller
 {
@@ -52,23 +54,27 @@ class WorkApiController extends Controller
     // "away" is the last day of an approved absence that covers today, for those who may see it.
     private const array PEOPLE = ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'away' => ['type' => ['string', 'null'], 'format' => 'date'], 'told' => ['type' => 'boolean', 'description' => 'Whether the person may see the tasks of the project, and so hears of a mention.']]]];
 
+    private const array SIZE = ['type' => ['string', 'null'], 'enum' => [...Issue::SIZES, null], 'description' => 'A rough estimate for products that count in sizes. Read only where the token user sees products.'];
+
     private const array ROW = ['type' => 'object', 'required' => ['id', 'key', 'title', 'project_id', 'status', 'category', 'version'], 'properties' => [
         'id' => self::TEXT, 'key' => self::TEXT, 'title' => self::TEXT, 'project_id' => self::TEXT, 'project' => self::TEXT, 'type_id' => self::TEXT, 'type' => self::TEXT, 'level' => ['type' => 'integer'], 'parent_id' => self::NULLABLE,
         'status' => self::TEXT, 'status_name' => self::TEXT, 'category' => ['type' => 'string', 'enum' => ['todo', 'in_progress', 'done']], 'column' => self::TEXT, 'priority' => ['type' => 'string', 'enum' => Issue::PRIORITIES],
-        'assignee' => self::NAMED, 'sprint_id' => self::NULLABLE, 'points' => self::NULLABLE, 'estimate_minutes' => ['type' => ['integer', 'null']], 'due_date' => self::NULLABLE, 'labels' => self::TEXTS, 'checks' => ['type' => ['object', 'null'], 'properties' => ['done' => ['type' => 'integer'], 'total' => ['type' => 'integer']]], 'updated_at' => self::TEXT, 'version' => ['type' => 'integer'],
+        'assignee' => self::NAMED, 'sprint_id' => self::NULLABLE, 'release' => [...self::NAMED, 'description' => 'The release of a product. Missing where the token user sees no releases.'], 'points' => self::NULLABLE, 'size' => self::SIZE, 'estimate_minutes' => ['type' => ['integer', 'null']], 'due_date' => self::NULLABLE, 'labels' => self::TEXTS, 'checks' => ['type' => ['object', 'null'], 'properties' => ['done' => ['type' => 'integer'], 'total' => ['type' => 'integer']]], 'updated_at' => self::TEXT, 'version' => ['type' => 'integer'],
     ]];
 
     private const array ROWS = ['type' => 'array', 'items' => self::ROW];
 
     private const array DETAILS = ['type' => 'object', 'required' => ['id', 'key', 'title', 'status', 'transitions'], 'properties' => [
         ...self::ROW['properties'], 'description' => self::NULLABLE, 'reporter' => self::NAMED, 'start_date' => self::NULLABLE, 'created_at' => self::TEXT, 'resolved_at' => self::NULLABLE, 'work_package' => self::NAMED, 'sprint' => self::NAMED,
+        'idea' => ['type' => ['object', 'null'], 'description' => 'The idea of a product the task was made of, with its votes and how many customers asked. Missing where the token user sees no products.', 'properties' => ['name' => self::TEXT, 'votes' => ['type' => 'integer'], 'customers' => ['type' => 'integer'], 'href' => self::TEXT]],
+        'initiative' => ['type' => ['object', 'null'], 'description' => 'The initiative of a product that holds the task or its epic. Missing where the token user sees no products.', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'href' => self::TEXT]],
         'parent' => ['type' => ['object', 'null'], 'properties' => ['id' => self::TEXT, 'key' => self::TEXT, 'title' => self::TEXT]], 'children' => self::ROWS,
-        'transitions' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['key' => self::TEXT, 'name' => self::TEXT, 'to' => self::TEXT, 'comment' => ['type' => 'boolean'], 'missing' => self::TEXTS]]],
+        'transitions' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['key' => self::TEXT, 'name' => self::TEXT, 'to' => self::TEXT, 'comment' => ['type' => 'boolean'], 'approval' => [...self::NULLABLE, 'description' => '\"ask\": it needs an approval that can be asked for; \"off\": it needs one, and nobody can be asked.'], 'missing' => self::TEXTS]]],
         'links' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'kind' => self::TEXT, 'issue' => self::ROW]]],
         'comments' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'author' => self::TEXT, 'body' => self::TEXT, 'at' => self::TEXT, 'edited' => ['type' => 'boolean'], 'own' => ['type' => 'boolean']]]],
         'files' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'bytes' => ['type' => 'integer'], 'by' => self::TEXT, 'at' => self::TEXT, 'own' => ['type' => 'boolean']]]],
-        'history' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['at' => self::TEXT, 'by' => self::TEXT, 'rule' => [...self::NULLABLE, 'description' => 'Name of the rule that made the change, on behalf of "by".'], 'field' => self::TEXT, 'name' => self::NULLABLE, 'old' => self::NULLABLE, 'new' => self::NULLABLE]]],
-        'time' => ['type' => 'object', 'properties' => ['minutes' => ['type' => 'integer'], 'book' => ['type' => 'boolean'], 'today' => self::TEXT, 'timer' => [...self::TIMER, 'type' => ['object', 'null']], 'roles' => [...self::LIST, 'description' => 'The job roles of the token user to choose from when booking, the one taken where none is said first; empty without a choice.'], 'rows' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'day' => self::TEXT, 'person' => self::TEXT, 'minutes' => ['type' => 'integer'], 'note' => self::NULLABLE, 'own' => ['type' => 'boolean']]]]]],
+        'history' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['at' => self::TEXT, 'by' => self::TEXT, 'rule' => [...self::NULLABLE, 'description' => 'Name of the rule that made the change, on behalf of "by".'], 'run' => [...self::NULLABLE, 'description' => 'Where the user can read what that rule did; null without the right, or when the run is deleted.'], 'field' => self::TEXT, 'name' => self::NULLABLE, 'old' => self::NULLABLE, 'new' => self::NULLABLE]]],
+        'time' => ['type' => 'object', 'properties' => ['minutes' => ['type' => 'integer'], 'book' => ['type' => 'boolean'], 'today' => self::TEXT, 'hint' => [...self::NULLABLE, 'description' => 'Who else reads a note on this time.'], 'timer' => [...self::TIMER, 'type' => ['object', 'null']], 'roles' => [...self::LIST, 'description' => 'The job roles of the token user to choose from when booking, the one taken where none is said first; empty without a choice.'], 'rows' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'day' => self::TEXT, 'person' => self::TEXT, 'minutes' => ['type' => 'integer'], 'note' => self::NULLABLE, 'own' => ['type' => 'boolean']]]]]],
         'fields' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'kind' => self::TEXT, 'values' => self::TEXTS, 'text' => self::TEXT]]],
         'checklist' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'text' => self::TEXT, 'done' => ['type' => 'boolean']]]],
         'watching' => ['type' => 'boolean'], 'watchers' => self::TEXTS, 'may' => ['type' => 'object', 'additionalProperties' => ['type' => 'boolean']],
@@ -76,7 +82,7 @@ class WorkApiController extends Controller
 
     private const array FIELDS = [
         'title' => self::TEXT, 'description' => self::NULLABLE, 'issue_type_id' => self::TEXT, 'parent_id' => self::NULLABLE, 'priority' => ['type' => 'string', 'enum' => Issue::PRIORITIES], 'assignee_id' => self::NULLABLE, 'reporter_id' => self::TEXT,
-        'work_package_id' => self::NULLABLE, 'sprint_id' => self::NULLABLE, 'points' => ['type' => ['number', 'null']], 'estimate_minutes' => ['type' => ['integer', 'null']], 'start_date' => self::NULLABLE, 'due_date' => self::NULLABLE, 'labels' => self::TEXTS,
+        'work_package_id' => self::NULLABLE, 'sprint_id' => self::NULLABLE, 'release_id' => self::NULLABLE, 'points' => ['type' => ['number', 'null']], 'size' => self::SIZE, 'estimate_minutes' => ['type' => ['integer', 'null']], 'start_date' => self::NULLABLE, 'due_date' => self::NULLABLE, 'labels' => self::TEXTS,
         'fields' => ['type' => 'object', 'description' => 'Own fields of the company by id: a text, a number, a date, the id of a choice or a person, or a list of ids; null empties one.', 'additionalProperties' => true],
     ];
 
@@ -124,7 +130,7 @@ class WorkApiController extends Controller
         }
     }
 
-    #[ApiOperation(summary: 'Make the same change on up to 200 tasks. Each is changed for itself; "refused" says which were not and why. shift_days (-365 to 365) moves the start and due date of each task from its own; not together with start_date or due_date.', scope: 'work:write', permission: 'work.bulk_edit', response: ['type' => 'object', 'required' => ['changed', 'refused'], 'properties' => ['changed' => ['type' => 'integer'], 'refused' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['key' => self::TEXT, 'why' => self::TEXT]]]]], request: ['type' => 'object', 'required' => ['ids'], 'properties' => ['ids' => self::TEXTS, 'status' => self::NULLABLE, 'assignee_id' => self::NULLABLE, 'priority' => self::TEXT, 'sprint_id' => self::NULLABLE, 'shift_days' => ['type' => ['integer', 'null']], 'start_date' => self::NULLABLE, 'due_date' => self::NULLABLE, 'work_package_id' => self::NULLABLE, 'issue_type_id' => self::TEXT, 'add_labels' => self::TEXTS, 'remove_labels' => self::TEXTS]], tag: 'work')]
+    #[ApiOperation(summary: 'Make the same change on up to 200 tasks. Each is changed for itself; "refused" says which were not and why. shift_days (-365 to 365) moves the start and due date of each task from its own; not together with start_date or due_date.', scope: 'work:write', permission: 'work.bulk_edit', response: ['type' => 'object', 'required' => ['changed', 'refused'], 'properties' => ['changed' => ['type' => 'integer'], 'refused' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['key' => self::TEXT, 'why' => self::TEXT]]]]], request: ['type' => 'object', 'required' => ['ids'], 'properties' => ['ids' => self::TEXTS, 'status' => self::NULLABLE, 'assignee_id' => self::NULLABLE, 'priority' => self::TEXT, 'sprint_id' => self::NULLABLE, 'release_id' => self::NULLABLE, 'shift_days' => ['type' => ['integer', 'null']], 'start_date' => self::NULLABLE, 'due_date' => self::NULLABLE, 'work_package_id' => self::NULLABLE, 'issue_type_id' => self::TEXT, 'add_labels' => self::TEXTS, 'remove_labels' => self::TEXTS]], tag: 'work')]
     public function bulk(Request $request, Bulk $bulk): JsonResponse
     {
         return response()->json(SearchController::many($request, $bulk, $this->currentUser($request)));
@@ -194,6 +200,15 @@ class WorkApiController extends Controller
         $user = $this->currentUser($request);
 
         return response()->json($reader->details(IssueController::transition($request, $issue, $access, $issues, $user), $user));
+    }
+
+    #[ApiOperation(summary: 'Ask for the approval a transition needs ("approval": "ask"). A rule says who approves; after the last yes the task moves by itself. 422 when nobody can be asked or an approval waits already.', scope: 'work:write', permission: 'work.transition', response: self::DETAILS, request: ['type' => 'object', 'required' => ['transition'], 'properties' => ['transition' => self::TEXT, 'comment' => self::NULLABLE]], tag: 'work')]
+    public function ask(Request $request, string $issue, Access $access, Issues $issues, IssueReader $reader): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        IssueController::askApproval($request, $issue, $access, $issues, $user);
+
+        return response()->json($reader->details(Issue::query()->findOrFail($issue), $user));
     }
 
     #[ApiOperation(summary: 'Put a task after or before another one in the order of the project, and with "sprint_id" into a sprint or back to the backlog (null).', scope: 'work:write', permission: 'work.edit', response: self::DETAILS, request: ['type' => 'object', 'properties' => ['after' => self::NULLABLE, 'before' => self::NULLABLE, 'sprint_id' => self::NULLABLE]], tag: 'work')]
@@ -282,6 +297,22 @@ class WorkApiController extends Controller
         return response()->json(['id' => $issues->comment($access->issue($issue, $user, 'work.comment'), IssueController::body($request), $user)->id], 201);
     }
 
+    #[ApiOperation(summary: 'Watch a task, or stop watching it. Who watches is told about changes.', scope: 'work:write', permission: 'work.view', response: self::DONE, request: ['type' => 'object', 'required' => ['watching'], 'properties' => ['watching' => ['type' => 'boolean']]], tag: 'work')]
+    public function watch(Request $request, string $issue, Access $access, Issues $issues): JsonResponse
+    {
+        IssueController::keepWatch($request, $issue, $access, $issues, $this->currentUser($request));
+
+        return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'Change an own comment.', scope: 'work:write', permission: 'work.comment', response: self::DONE, request: ['type' => 'object', 'required' => ['body'], 'properties' => ['body' => self::TEXT]], tag: 'work')]
+    public function editComment(Request $request, string $issue, string $comment, Access $access, Issues $issues): JsonResponse
+    {
+        IssueController::changeComment($request, $issue, $comment, $access, $issues, $this->currentUser($request));
+
+        return response()->json(['done' => true]);
+    }
+
     #[ApiOperation(summary: 'Delete an own comment, or any with the permission to delete tasks.', scope: 'work:write', permission: 'work.comment', response: self::DONE, tag: 'work')]
     public function removeComment(Request $request, string $issue, string $comment, Access $access, Issues $issues): JsonResponse
     {
@@ -368,6 +399,12 @@ class WorkApiController extends Controller
     public function attach(Request $request, string $issue, Access $access, Issues $issues): JsonResponse
     {
         return response()->json(['id' => IssueController::upload($request, $issue, $access, $issues, $this->currentUser($request))->id], 201);
+    }
+
+    #[ApiOperation(summary: 'A file of a task as a download. 403 while the virus scan has it locked.', scope: 'work:read', permission: 'work.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'work')]
+    public function file(Request $request, string $issue, string $file, Access $access, FileStore $files): StreamedResponse
+    {
+        return IssueController::stored($request, $issue, $file, $access, $files, $this->currentUser($request));
     }
 
     #[ApiOperation(summary: 'Remove an own file, or any with the permission to edit tasks.', scope: 'work:write', permission: 'work.comment', response: self::DONE, tag: 'work')]

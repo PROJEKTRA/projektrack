@@ -111,6 +111,6 @@ final class SalesTaxes
     /** @return array<string, mixed> */
     private static function facts(SalesTaxRate $rate): array
     {
-        return [...$rate->only(['state', 'level', 'name', 'rate_ppm', 'taxes_services']), 'valid_from' => $rate->valid_from->toDateString()];
+        return [...$rate->only(['state', 'level', 'name', 'postal_codes', 'rate_ppm', 'taxes_services']), 'valid_from' => $rate->valid_from->toDateString(), 'valid_to' => $rate->valid_to?->toDateString()];
     }
 }

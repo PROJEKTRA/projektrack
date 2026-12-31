@@ -44,10 +44,15 @@ final class Strings
         'core:auth.password',
         'core:auth.throttle',
         'core:email.',
+        'core:installer.',
         'core:pagination.',
         'core:passwords.',
         'core:sign_up.mail.',
         'core:sign_up.mail_opened.',
+        'core:updates.failed_mail',
+        'core:updates.key.failed',
+        'core:updates.problem.',
+        'core:updates.security_mail',
         'core:validation.',
     ];
 
@@ -205,16 +210,18 @@ final class Strings
      * before sign-in they would tell which modules the installation has (BL-033). The words of
      * the audit log name every function, those of the system check what it runs on.
      *
+     * An account of a customer gets with $portal what is public and the texts of the portal (S-1970).
+     *
      * @param  non-empty-list<string>  $chain
      * @return array{locale: string, dir: string, version: string, messages: array<string, string>, sources: array<string, string>, reserved: array<string, string>}
      */
-    public function bundle(array $chain, bool $withModules = false): array
+    public function bundle(array $chain, bool $withModules = false, bool $portal = false): array
     {
         $messages = [];
         $sources = [];
 
         foreach (array_keys($this->catalog->messages($this->languages->locales()->source)) as $identifier) {
-            if ($this->isServerOnly($identifier) || (! $withModules && ($this->catalog->isModuleText($identifier) || str_starts_with($identifier, 'core:audit.') || str_starts_with($identifier, 'core:doctor.')))) {
+            if ($this->isServerOnly($identifier) || (! $withModules && (($this->catalog->isModuleText($identifier) && ! ($portal && str_contains($identifier, ':portal.'))) || str_starts_with($identifier, 'core:audit.') || str_starts_with($identifier, 'core:doctor.')))) {
                 continue;
             }
 
@@ -232,7 +239,7 @@ final class Strings
         return [
             'locale' => $chain[0],
             'dir' => $this->languages->locales()->direction($chain[0]),
-            'version' => $this->bundleVersion($chain, $withModules),
+            'version' => $this->bundleVersion($chain, $withModules, $portal),
             'messages' => $messages,
             'sources' => $sources,
             // The bundle is public; the browser sets the signed-in brand from the page (S-0911).
@@ -243,12 +250,15 @@ final class Strings
     /**
      * @param  non-empty-list<string>  $chain
      */
-    public function bundleVersion(array $chain, bool $withModules = false): string
+    public function bundleVersion(array $chain, bool $withModules = false, bool $portal = false): string
     {
         // The tenant is part of the version: two tenants' own strings never share one.
         $parts = [($this->publicBrand ?? $this->brand)(), $this->tenants->has() ? $this->tenants->id() : ''];
         if ($withModules) {
             $parts[] = 'modules';
+        }
+        if ($portal) {
+            $parts[] = 'portal';
         }
         foreach ($chain as $locale) {
             $parts[] = $locale.'='.$this->catalog->version($locale).':'.$this->languages->revision($locale);

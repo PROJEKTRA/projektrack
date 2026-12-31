@@ -51,6 +51,12 @@ class CompanyLogoController extends Controller
         return to_route('crm.companies.show', $company);
     }
 
+    #[ApiOperation(summary: 'The logo of a customer as a picture, 404 without one.', scope: 'crm:read', permission: 'crm.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'crm', notFound: true)]
+    public function apiShow(string $company, FileStore $files): StreamedResponse
+    {
+        return $this->show($company, $files);
+    }
+
     #[ApiOperation(summary: 'Put the logo of a customer, a PNG, JPEG or WebP image as multipart/form-data in the field logo. It replaces the one before.', scope: 'crm:write', permission: 'crm.manage', response: ['type' => 'object', 'properties' => ['logo' => ['type' => 'boolean']]], request: ['type' => 'object', 'required' => ['logo'], 'properties' => ['logo' => ['type' => 'string', 'contentMediaType' => 'application/octet-stream']]], tag: 'crm')]
     public function apiStore(Request $request, string $company, FileStore $files, AuditLog $audit): JsonResponse
     {

@@ -12,6 +12,7 @@ Scope sources: the 0.9 Must and Should lists of the release plan, confirmed deci
 
 - One file per epic (E01 to E15). Each story has ID, title, persona, user story, Gherkin acceptance criteria, priority, estimate, sprint, dependencies, modules, edition and required reviewers.
 - **Estimates are ideal developer hours** and include implementation, automated tests (Pest, Vitest, Playwright; full suite on MySQL, MariaDB and PostgreSQL and on the AMP profile), review fixes and docs, that is, the full Definition of Done. Each story shows the split build / tests / review and docs.
+- **Definition of Done, new things (E22)**: A story that brings a new thing with a name of its own is finished only when the guide, the glossary and the box say what it is, in which part of the business it belongs, and what it is not.
 - Estimates were made bottom-up per story and were **not** adjusted to fit the calendar.
 - Reviewers: `finance-tax` for anything involving money, tax or invoices; `security` for auth, permissions, isolation, files and licensing; `ux` for every screen; `qa` for every story.
 

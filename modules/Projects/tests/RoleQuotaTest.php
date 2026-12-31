@@ -7,6 +7,7 @@
 
 use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
+use App\Automation\Happened;
 use App\Models\AppNotification;
 use App\Models\AuditEntry;
 use App\Models\ProjectRole;
@@ -15,8 +16,10 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Domain\Companies;
+use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\ContractRoleQuota;
 use Modules\Projects\Domain\Project;
@@ -243,16 +246,17 @@ it('reads and sets the hours over the API', function () {
     [$read, $write] = [$secret(['projects:read']), $secret(['projects:read', 'projects:write'])];
     app('auth')->forgetGuards();
     $url = "/api/v1{$this->url}";
-    $this->withToken($read)->getJson($url)->assertOk()->assertExactJson(['quotas' => []]);
+    $this->withToken($read)->getJson($url)->assertOk()->assertExactJson(['quotas' => [], 'not_running' => null]);
     $this->withToken($read)->putJson($url, ['quotas' => []])->assertForbidden();
     app('auth')->forgetGuards();
     $this->withToken($write)->putJson($url, ['quotas' => [rqQuota($this->senior, 40, 'term')]])->assertOk()
-        ->assertJsonPath('quotas.0', ['job_role_id' => $this->senior->id, 'role' => 'Senior Project Lead', 'period' => 'term', 'from' => null, 'to' => null, 'minutes' => 2400, 'used_minutes' => 0, 'left_minutes' => 2400, 'part' => false]);
+        ->assertJsonPath('quotas.0', ['job_role_id' => $this->senior->id, 'role' => 'Senior Project Lead', 'period' => 'term', 'from' => null, 'to' => null, 'minutes' => 2400, 'used_minutes' => 0, 'waiting_minutes' => null, 'left_minutes' => 2400, 'part' => false]);
     $this->putJson($url, [])->assertUnprocessable();
     app(TenantContext::class)->set($this->tenant);
     app(TenantModules::class)->disable('rates');
     app()->forgetScopedInstances();
-    $this->getJson($url)->assertNotFound();
+    // Those of the whole contract stay (S-1908).
+    $this->getJson($url)->assertOk()->assertExactJson(['quotas' => [], 'not_running' => null]);
 });
 
 it('shows the hours only to who may see the budget', function () {
@@ -307,4 +311,72 @@ it('tells each period of one approval once, also across a quarter', function () 
     app(Timesheets::class)->submitWeek($this->employee, '2026-10-01');
     app(Timesheets::class)->approve($this->controller, $entries);
     expect(rqTold($this->lead))->toEqualCanonicalizing(['Senior Project Lead 100 2026-09-01', 'Senior Project Lead 100 2026-10-01', 'Senior Project Lead 100 2026-07-01', 'Senior Project Lead 100 2026-10-01']);
+});
+
+/* S-1908: hours for each month or quarter of a whole contract. */
+
+/** @return array{int, int, int} used, waiting and left of the whole contract, as the page of the project says them */
+function rqWhole(int $row = 0): array
+{
+    $q = array_values(array_filter(app(RoleQuotas::class)->of([test()->contract->refresh()])[test()->contract->id], fn (array $q): bool => $q['job_role_id'] === null))[$row];
+
+    return [$q['used_minutes'], $q['waiting_minutes'], $q['left_minutes']];
+}
+
+it('counts the hours of a whole contract from the same time as those of its roles, also while job roles are off', function () {
+    rqHolds($this->senior, $this->junior);
+    $this->actingAs($this->controller)->put($this->url, ['quotas' => [['job_role_id' => null, 'period' => 'month', 'minutes' => 600], ['job_role_id' => null, 'period' => 'quarter', 'minutes' => 1800], rqQuota($this->senior, 5)]])->assertSessionHasNoErrors();
+    // Before rounding: the contract rounds to a quarter of an hour, with an hour at least.
+    rqApproved('2026-11-03', 470, $this->senior);
+    rqApproved('2026-11-04', 10, $this->junior);
+    rqApproved('2026-10-30', 60, $this->junior);
+    // Drafts of the month wait, one of October does not count for November.
+    app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-30', 90, 'Not approved', jobRoleId: $this->senior->id);
+    app(Timesheets::class)->book($this->employee, $this->package->id, '2026-10-28', 30, 'Not approved', jobRoleId: $this->senior->id);
+    expect(rqWhole())->toBe([480, 90, 120])->and(rqWhole(1))->toBe([540, 120, 1260])
+        ->and(rqUsed()['Senior Project Lead month'])->toBe([470, -170])
+        ->and(array_sum(array_map(fn (array $c): int => $c['minutes'], array_merge(...array_values(array_column(app(ApprovedMinutes::class)->byWorkPackage($this->project->id), 'contracts'))))))->toBe(540);
+
+    app(TenantModules::class)->disable('rates');
+    app()->forgetScopedInstances();
+    expect(rqWhole())->toBe([480, 90, 120]);
+    // Saving what is seen now leaves the hours of roles as they are.
+    rqSet([['job_role_id' => null, 'period' => 'month', 'minutes' => 660]]);
+    expect(ContractRoleQuota::query()->orderBy('quota_minutes')->pluck('quota_minutes')->all())->toBe([300, 660]);
+});
+
+it('begins anew at midnight in the time of the company, and a later correction counts for the month of its entry', function () {
+    rqSet([['job_role_id' => null, 'period' => 'month', 'minutes' => 600]]);
+    $entry = rqApproved('2026-11-20', 480);
+    // 23:59 in Berlin on 30 November, then midnight.
+    $this->travelTo('2026-11-30 22:59:00');
+    expect(rqWhole())->toBe([480, 0, 120]);
+    $this->travelTo('2026-11-30 23:00:00');
+    expect(rqWhole())->toBe([0, 0, 600]);
+    app(Timesheets::class)->correct($this->controller, $entry, 450, 'Too much');
+    expect(rqWhole())->toBe([0, 0, 600]);
+    $this->travelTo('2026-11-30 22:59:00');
+    expect(rqWhole())->toBe([450, 0, 150]);
+});
+
+it('warns once for each month and tells rules once, and stops nobody', function () {
+    Event::fake([Happened::class]);
+    $raised = fn (): array => Event::dispatched(Happened::class, fn (Happened $h): bool => $h->trigger === 'projects.quota')->map(fn (array $e): array => $e[0]->facts['reached'])->values()->all();
+    rqSet([['job_role_id' => null, 'period' => 'month', 'minutes' => 600]]);
+    rqApproved('2026-11-02', 480);
+    rqApproved('2026-11-03', 60);
+    rqApproved('2026-11-04', 10);
+    expect(rqTold($this->lead))->toBe(['budget 70 2026-11-01', 'budget 90 2026-11-01'])->and($raised())->toBe([['70'], ['90']]);
+    rqApproved('2026-11-05', 120);
+    expect(rqTold($this->lead))->toHaveCount(3)->and($raised())->toBe([['70'], ['90'], ['100']])->and(rqWhole())->toBe([670, 0, -70]);
+    $this->travelTo('2026-12-02 09:00:00');
+    rqApproved('2026-12-01', 450);
+    expect(rqTold($this->lead)[3])->toBe('budget 70 2026-12-01')->and($raised())->toHaveCount(4);
+});
+
+it('takes one number of hours for each month, and none for the whole term, which is the budget', function () {
+    $whole = fn (string $period): array => ['job_role_id' => null, 'period' => $period, 'minutes' => 600];
+    $this->actingAs($this->controller)->put($this->url, ['quotas' => [$whole('month'), $whole('month')]])->assertSessionHasErrors('quotas');
+    $this->put($this->url, ['quotas' => [$whole('term')]])->assertSessionHasErrors('quotas');
+    expect(ContractRoleQuota::query()->count())->toBe(0);
 });

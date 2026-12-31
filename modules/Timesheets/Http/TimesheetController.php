@@ -51,7 +51,7 @@ class TimesheetController extends Controller
         $days = [];
         $off = $daysOff->between($user->id, $from, $to);
         $locked = [];
-        for ($day = CarbonImmutable::parse($from, 'UTC'); $day->toDateString() <= $to; $day = $day->addDay()) {
+        for ($day = CarbonImmutable::parse($from, 'UTC'); $day->year < 10000 && $day->toDateString() <= $to; $day = $day->addDay()) {
             $days[] = ['date' => $day->toDateString(), 'locked' => $locked[$day->month] ??= TimePeriod::isLocked($day->toDateString()), 'off' => $off[$day->toDateString()] ?? null];
         }
         $booked = $projects->workPackages(array_values($entries->map(fn (TimeEntry $e): string => $e->work_package_id)->unique()->all()));
@@ -195,7 +195,7 @@ class TimesheetController extends Controller
         $off = $daysOff->between($user->id, $from, $to);
         $days = [];
         $total = 0;
-        for ($day = CarbonImmutable::parse($from, 'UTC'); $day->toDateString() <= $to; $day = $day->addDay()) {
+        for ($day = CarbonImmutable::parse($from, 'UTC'); $day->year < 10000 && $day->toDateString() <= $to; $day = $day->addDay()) {
             $date = $day->toDateString();
             $own = $entries->filter(fn (TimeEntry $e): bool => $e->work_date->toDateString() === $date);
             $minutes = $own->sum(fn (TimeEntry $e): int => $e->duration_minutes);

@@ -3,8 +3,25 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { ref } from 'vue';
+
+/** Set by a page to open the help beside it. */
+export const helpOpen = ref(false);
+
+/** What the page is about, as its title says (S-2116): this chapter comes first. */
+export const helpThing = ref<string | null>(null);
+
+/** The chapter somebody asked for; it comes before all others until the help closes. */
+export const helpAt = ref<string | null>(null);
+
 /** The chapters of the guides about a page (PRD-HELP-01). */
-export type Topic = { title: string; pages: string[]; html: string };
+export type Topic = {
+    /** The thing a chapter of the guide of terms explains. */
+    id: string | null;
+    title: string;
+    pages: string[];
+    html: string;
+};
 export type Guide = { key: string; title: string; topics: Topic[] };
 
 /*

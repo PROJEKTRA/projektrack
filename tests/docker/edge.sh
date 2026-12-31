@@ -15,6 +15,9 @@
 set -Eeuo pipefail
 
 cd "$(dirname "$0")/../../deploy/docker"
+# shellcheck source=tests/docker/ports.sh
+. ../../tests/docker/ports.sh
+ports ..
 
 DOMAIN=projektrack.localhost
 IMAGE=projektrack:ci
@@ -61,7 +64,7 @@ from_neighbour() { docker run --rm --network edge --entrypoint php "${IMAGE}" -r
 say 'Image'
 docker image inspect "${IMAGE}" >/dev/null 2>&1 || docker build -f Dockerfile -t "${IMAGE}" ../..
 # 0.9.1 trusts a throwaway release key; 0.9.2 and a 0.9.3 whose health check fails, as in update.sh.
-docker run -d --name ci-registry -p 127.0.0.1:5000:5000 registry:2 >/dev/null
+docker run -d --name ci-registry -p 127.0.0.1:5000:5000 registry:2@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373 >/dev/null
 openssl genpkey -algorithm ed25519 -out "${work}/key.pem" 2>/dev/null
 public="$(openssl pkey -in "${work}/key.pem" -pubout -outform DER | tail -c 32 | base64)"
 printf 'FROM %s\nUSER root\nRUN echo 0.9.1 > /app/VERSION && echo "%s" > /app/resources/release/public-keys.txt\nUSER www-data\n' "${IMAGE}" "${public}" | docker build -q -t projektrack:edge-v1 - >/dev/null
@@ -107,6 +110,10 @@ for _ in $(seq 1 30); do
 done
 check 'the Projektrack proxy publishes no port' test -z "$(docker port "$(docker compose ps -q proxy)")"
 check 'the application trusts both proxies' test "$(docker compose exec -T app printenv TRUSTED_PROXIES)" = "172.31.240.10,${EDGE_IP}"
+# The scheduler as well: it writes the report the administrator sees (S-1950).
+for service in app scheduler; do
+    check "${service}: knows the networks of gateways, that of the edge proxy too" test "$(docker compose exec -T "${service}" printenv PROXY_NETWORKS)" = 172.31.240.0/24,172.31.250.0/24,fc00::/7
+done
 
 say 'Headers and answers through the edge proxy'
 login_headers="$(curl_edge -o /dev/null -D - "https://${DOMAIN}/login")"
@@ -132,7 +139,18 @@ check 'unknown host: 404' status_is 404 "${unknown}"
 check 'unknown host: X-Robots-Tag' grep -qi '^x-robots-tag: noindex' <<<"${unknown}"
 check 'unknown host: no Server header' no_header server "${unknown}"
 check 'unknown host: no Via header' no_header via "${unknown}"
-check 'HTTPS with another Host header is refused' bash -c '[[ "$1" != 200 ]]' _ "$(curl_edge -o /dev/null -w '%{http_code}' -H 'Host: unknown.example.test' "https://${DOMAIN}/")"
+# Checked again below, when the site of own addresses takes every other name.
+wrong_host() {
+    local h
+    h="$(curl_edge -D - -H 'Host: example.test' "https://${DOMAIN}/")"
+    check "$1: 421" status_is 421 "${h}"
+    check "$1: X-Robots-Tag with all six words" grep -qi '^x-robots-tag: noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate' <<<"${h}"
+    check "$1: Referrer-Policy" grep -qi '^referrer-policy: no-referrer' <<<"${h}"
+    check "$1: no Server header" no_header server "${h}"
+    check "$1: no Via header" no_header via "${h}"
+    check "$1: no text" test -z "$(curl_edge -H 'Host: example.test' "https://${DOMAIN}/")"
+}
+wrong_host 'HTTPS with another Host header'
 
 say 'Client address and scheme'
 check 'the application sees the client behind both proxies' status_is 200 "$(from_client "https://${DOMAIN}/health")"
@@ -157,6 +175,7 @@ check 'a proved address gets a certificate and opens the workspace' test "$(own 
 check 'an unknown address gets no certificate' test "$(own unknown.example.test)" = 000
 check 'the main address still answers' test "$(own "${DOMAIN}")" = 200
 check 'own address: HTTP redirects to HTTPS' bash -c 'curl -s -o /dev/null -D - -H "Host: own.example.test" http://127.0.0.1/login | grep -qi "^location: https://own.example.test/login"'
+wrong_host 'HTTPS with another Host header, with own addresses'
 
 # Helpers of update.sh.
 version_running() { docker compose exec -T app cat /app/VERSION; }

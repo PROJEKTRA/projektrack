@@ -35,6 +35,8 @@ class CompanyApiController extends Controller
             'einvoice_format' => ['type' => 'string', 'enum' => Company::EINVOICE_FORMATS],
             'leitweg_id' => ['type' => ['string', 'null']],
             'delivery_channel' => ['type' => 'string', 'enum' => Company::CHANNELS],
+            'account_owner_id' => ['type' => ['string', 'null'], 'description' => 'The person in charge; no sign of rights.'],
+            'account_owner' => ['type' => ['string', 'null'], 'readOnly' => true, 'description' => 'Name of the person in charge; null when nobody is, or the person has left.'],
             'tax' => ['type' => ['object', 'null']],
             'address' => ['type' => ['object', 'null']],
             'contacts' => ['type' => 'array', 'items' => ['type' => 'object']],
@@ -49,7 +51,7 @@ class CompanyApiController extends Controller
     ];
 
     #[ApiOperation(
-        summary: 'Customers by name, 50 per page ("page", "search", "status").',
+        summary: 'Customers by name, 50 per page ("page", "search", "status"; "owner=left": only those whose person in charge has left).',
         scope: 'crm:read',
         permission: 'crm.view',
         response: [
@@ -66,7 +68,8 @@ class CompanyApiController extends Controller
     public function index(Request $request): JsonResponse
     {
         $search = trim($request->string('search')->limit(100, '')->toString());
-        $page = CompanySearch::query($search, $request->query('status') === 'archived' ? 'archived' : 'active')->paginate(50);
+        $query = CompanySearch::query($search, $request->query('status') === 'archived' ? 'archived' : 'active');
+        $page = ($request->query('owner') === 'left' ? Company::left($query) : $query)->paginate(50);
 
         return response()->json([
             'data' => $page->getCollection()->map(fn (Company $company): array => $company->only(['id', 'number', 'name', 'kind', 'status']))->all(),
@@ -90,12 +93,12 @@ class CompanyApiController extends Controller
         return response()->json($companies->describe($company), 201);
     }
 
-    #[ApiOperation(summary: 'Change a customer. Parts that are left out (tax, address, contacts, sites) stay as they are; a list that is sent replaces the stored one.', scope: 'crm:write', permission: 'crm.manage', response: self::SCHEMA, request: self::INPUT, tag: 'crm')]
+    #[ApiOperation(summary: 'Change a customer. Parts that are left out (tax, address, contacts, sites) stay as they are; a list that is sent replaces the stored one. Send contacts with their "id": one without it is a new contact, and an account of the portal of the old one ends.', scope: 'crm:write', permission: 'crm.manage', response: self::SCHEMA, request: self::INPUT, tag: 'crm')]
     public function update(Request $request, string $company, CompanyInput $input, Companies $companies): JsonResponse
     {
         $user = $this->currentUser($request);
         $model = Company::query()->findOrFail($company);
-        $saved = $companies->update($model, $input->validate($request->all(), $user, false, $model->currency, $model->document_locale), $user);
+        $saved = $companies->update($model, $input->validate($request->all(), $user, false, $model->currency, $model->document_locale, $model->account_owner_id), $user);
 
         return response()->json($companies->describe($saved));
     }

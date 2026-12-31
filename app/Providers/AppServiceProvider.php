@@ -9,11 +9,13 @@ namespace App\Providers;
 
 use App\Auth\NotCommonPassword;
 use App\Automation\Happened;
+use App\Backup\BackupKeys;
 use App\Branding\Brand;
 use App\Branding\SetMailSender;
 use App\Console\GuardedMigrate;
 use App\DataReset\DataAreas;
 use App\DataReset\DataResetRight;
+use App\Doctor\FindingSource;
 use App\Integrations\Webhooks;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
@@ -25,10 +27,15 @@ use App\Privacy\AccountRecords;
 use App\Privacy\ContactLinks;
 use App\Privacy\ContactRecords;
 use App\Privacy\PersonalRecords;
+use App\SecondLook\SecondLooks;
 use App\Settings\Settings;
 use App\Settings\SettingsSaving;
 use App\SharedLinks\SharedLinks;
 use App\SharedLinks\SharedLinkTargets;
+use App\Update\Kept;
+use App\Update\KeptCore;
+use App\Update\Place;
+use App\Update\UpdateFindings;
 use App\Users\OwnApproval;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -43,6 +50,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Sanctum\Sanctum;
@@ -56,13 +64,16 @@ class AppServiceProvider extends ServiceProvider
     {
         // Settings of the current tenant, read once per request (S-0912).
         $this->app->scoped(Settings::class);
+        // It knows while somebody only asks.
+        $this->app->scoped(SecondLooks::class);
         // Shareable object types; modules register theirs (S-0987).
         $this->app->singleton(SharedLinkTargets::class);
         // What each module holds of the company's data (S-1743); the areas of the core first.
         $this->app->singleton(DataAreas::class, function (): DataAreas {
             $areas = new DataAreas;
-            $areas->add('people', ['users', 'departments', 'user_identities', 'passkeys', 'invitation_tokens', 'saved_views', 'saved_view_tiles', 'notifications', 'notification_preferences', 'api_tokens', 'password_reset_tokens']);
+            $areas->add('people', ['users', 'departments', 'department_stays', 'user_identities', 'passkeys', 'invitation_tokens', 'saved_views', 'saved_view_tiles', 'notifications', 'notification_preferences', 'api_tokens', 'password_reset_tokens']);
             $areas->add('settings', ['settings', 'string_overrides', 'tenant_languages', 'brand_profiles', 'sample_records']);
+            $areas->add('invoices', ['second_looks']);
             $areas->add('files', ['files', 'shared_links', 'shared_link_accesses']);
             $areas->add('automation', ['webhooks', 'webhook_calls', 'chat_webhooks', 'identity_providers', 'oauth_apps', 'oauth_grants']);
 
@@ -76,6 +87,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(InstanceId::class, fn (): InstanceId => new InstanceId(storage_path('app/private/instance-id')));
         $this->app->scoped(InstanceLicense::class);
         $this->app->scoped(Trial::class);
+        // What the system check says about the version that runs (S-1876).
+        $this->app->tag([UpdateFindings::class], FindingSource::TAG);
+        $this->app->tag([KeptCore::class], Kept::TAG);
+        $this->app->when(BackupKeys::class)->needs('$env')->give(fn (): string => $this->app->environmentFilePath());
+        $this->app->when(Place::class)->needs('$base')->give(fn (): string => str_replace('\\', '/', base_path()));
         // Brand of the current tenant (S-0911).
         $this->app->scoped(Brand::class);
         // A migrate by hand gets the checks of projektrack:install (BL-047).
@@ -90,11 +106,13 @@ class AppServiceProvider extends ServiceProvider
         // Not a permission of a role: one person, named by the operator (S-1743).
         Gate::define('reset-company-data', fn (User $user): bool => $this->app->make(DataResetRight::class)->allows($user));
         $this->configureDefaults();
+        // Links are signed and checked with the current key only: they live for minutes, and an earlier key may be known to somebody (S-1881).
+        URL::setKeyResolver(fn (): string => config()->string('app.key'));
 
         // REST API (S-0913): tokens in their own tenant-scoped table, 60 requests a minute per token.
         Sanctum::usePersonalAccessTokenModel(ApiToken::class);
         // A token of a deactivated user is refused at use, however it was made (BL-033).
-        Sanctum::authenticateAccessTokensUsing(fn (ApiToken $token, bool $valid): bool => $valid && ! ($token->tokenable instanceof User && $token->tokenable->deactivated_at !== null));
+        Sanctum::authenticateAccessTokensUsing(fn (ApiToken $token, bool $valid): bool => $valid && ! ($token->tokenable instanceof User && ! $token->tokenable->canSignIn()));
         RateLimiter::for('api', function (Request $request): array {
             $user = $request->user();
             $token = $user instanceof User ? $user->currentAccessToken() : null;
@@ -103,12 +121,12 @@ class AppServiceProvider extends ServiceProvider
 
             return [
                 ...($app === null ? [] : [Limit::perMinute($app)->by('app:'.$token->app_id)]),
-                Limit::perMinute(60)->by($token instanceof ApiToken ? 'token:'.$token->id : 'ip:'.$request->ip()),
+                Limit::perMinute(60)->by($token instanceof ApiToken ? 'token:'.$token->id : 'ip:'.SharedLinks::limitKey($request->ip())),
                 // More tokens do not mean more requests.
-                Limit::perMinute(120)->by($user instanceof User ? 'user:'.$user->id : 'ip:'.$request->ip()),
+                Limit::perMinute(120)->by($user instanceof User ? 'user:'.$user->id : 'ip:'.SharedLinks::limitKey($request->ip())),
             ];
         });
-        RateLimiter::for('api-ip', fn (Request $request): Limit => Limit::perMinute(120)->by('ip:'.$request->ip()));
+        RateLimiter::for('api-ip', fn (Request $request): Limit => Limit::perMinute(120)->by('ip:'.SharedLinks::limitKey($request->ip())));
 
         // S-1822: only a company of one person approves its own time.
         Event::listen(SettingsSaving::class, function (SettingsSaving $saving): void {
@@ -116,6 +134,9 @@ class AppServiceProvider extends ServiceProvider
                 app(OwnApproval::class)->check($saving->values, $saving->actor);
             }
         });
+
+        // S-1890, S-1891: nobody could look at what the only person with the right wrote.
+        Event::listen(SettingsSaving::class, fn (SettingsSaving $saving) => app(SecondLooks::class)->check($saving));
 
         // Webhooks (PRD-INT-02).
         Event::listen(Happened::class, fn (Happened $happened) => app(Webhooks::class)->happened($happened));
@@ -154,7 +175,7 @@ class AppServiceProvider extends ServiceProvider
             RateLimiter::for($name, function (Request $request) use ($name, $perMinute): Limit {
                 $user = $request->user();
 
-                return Limit::perMinute($perMinute)->by($name.':'.($user instanceof User ? $user->tenant_id.'|'.$user->id : 'ip:'.$request->ip()));
+                return Limit::perMinute($perMinute)->by($name.':'.($user instanceof User ? $user->tenant_id.'|'.$user->id : 'ip:'.SharedLinks::limitKey($request->ip())));
             });
         }
 

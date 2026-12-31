@@ -109,7 +109,7 @@ Priority key: **M** = must for the release named, **S** = should, **L** = later.
 | PRD-CORE-01 | Multi-tenancy: several companies in one instance with strictly separated data. Per tenant: branding, numbering, tax and bank details, default language, currency, time zone. | 0.9 | C |
 | PRD-CORE-02 | Global roles: Admin, Controller, Project Lead, Employee, External/Freelancer, Customer. Role templates also include Service Agent and Product Owner. Project roles per project. | 0.9 | C |
 | PRD-CORE-03 | Fine-grained permissions including field-level permissions for rates, costs, margins and salaries. Deny by default. | 0.9 | C |
-| PRD-CORE-04 | User types for licensing: Full user, Light user (time, expenses, own tasks, approvals), Portal user (customers, free). | 0.9 | C |
+| PRD-CORE-04 | User types for licensing: Full user, Light user (time, expenses, own tasks, approvals), Portal user (customers, free). The type is in the core; accounts of customers come with the portal (PRD-SD-01, Business, ADR-0012). | 0.9 | C |
 | PRD-CORE-05 | Module registry: modules enabled or disabled per tenant at runtime. Dependencies checked and explained in plain language. Disabling a module keeps its data. | 0.9 | C |
 | PRD-CORE-06 | Settings UI for everything configurable. No configuration that is only possible via files. | 0.9 | C |
 | PRD-CORE-07 | Notifications in-app and by email, optional webhook; configurable per user; digest mode. | 0.9 | C |
@@ -252,7 +252,7 @@ The most important feature for internal use. It replaces monthly spreadsheet-bas
 | PRD-SD-04 | Queues, assignment rules, canned responses and macros, internal notes vs. public replies. | 1.1 | B |
 | PRD-SD-05 | Knowledge base suggestions while creating a request (ticket deflection). | 1.3 | B |
 | PRD-SD-06 | CSAT survey; SLA reports per customer and contract. | 1.1 | B |
-| PRD-SD-07 | Support quotas from the contract are consumed automatically. | 1.1 | B |
+| PRD-SD-07 | Hours of support planned for each month or quarter of a contract are used up by the approved working time of its requests, before rounding. Staff only; no figure for the customer (ADR-0010). | 1.1 | B |
 | PRD-SD-08 | ITSM processes (ITIL-aligned), each with its own workflow template: incident, service request, problem, change (risk assessment, change advisory approval), major incident; service catalog per customer. | 1.1 | B |
 | PRD-SD-09 | Approvals: single, multi-step, parallel; by email link or portal; delegation when the approver is absent. | 1.1 | B |
 | PRD-SD-10 | Service automation: auto-triage, assignment (round robin, least busy, skills, customer owner), SLA warnings and escalations, auto-replies, reminders, auto-close with notice, duplicate linking, follow-up tasks, quota alerts. | 1.1 | B |
@@ -359,7 +359,7 @@ One engine for tickets, service desk, projects, work packages, quotes, invoices,
 | PRD-ONB-03 | "Getting started" checklist with progress: add team, define roles and rates, add first client, create first project, book first time entry, create first service report, issue first (e-)invoice. | 0.9 | C |
 | PRD-ONB-04 | Client in one dialog including tax case preview ("Invoices to this client: reverse charge"). | 0.9 | C |
 | PRD-ONB-05 | Client import from CSV/Excel with mapping wizard, duplicate detection and dry run. | 0.10 | C |
-| PRD-ONB-06 | Invite client contacts to the portal with a branded welcome email. | 0.10 / 1.1 | C |
+| PRD-ONB-06 | Invite client contacts to the portal with a branded welcome email. | 0.32 | B |
 | PRD-ONB-07 | Team invitations by email, CSV, or SSO/SCIM; invitation shows role and projects. Per person: role, cost and sales rate, working time model, leave entitlement, deputy, languages, skills. | 0.9 | C |
 | PRD-ONB-08 | Role-specific welcome flow on first login: profile, language, 2FA/passkey setup, 60-second guided tour per role. Reduced onboarding for light users and freelancers. | 0.9 | C |
 | PRD-ONB-09 | Role templates with plain-language descriptions; permission matrix with explanations and risk hints; "view as this role/user" preview. Least privilege by default; financial fields hidden unless granted. | 0.9 | C |
@@ -376,6 +376,7 @@ One engine for tickets, service desk, projects, work packages, quotes, invoices,
 | PRD-HELP-05 | Documentation website, versioned per release: admin guide, user guides per role, tutorials, developer docs, release notes, upgrade guides. Screenshots generated automatically per language including RTL. | 1.0 | C |
 | PRD-HELP-06 | 0.9 docs: installation guide (AMP, Docker), admin quick start, user quick starts for employee, project lead, controller in `bs`, `en`, `de`. | 0.9 | C |
 | PRD-HELP-07 | Short scripted video tutorials recorded from demo data with subtitles; quick reference cards per role; training curricula. | 1.0+ | C |
+| PRD-HELP-08 | Every thing with a name of its own is explained as what it is, in which part of the business it belongs and what it is not: a guide of terms with one worked example, a quiet box beside the title of the main pages, a hint where two things are mixed up, and the glossary. | 0.35 | C |
 
 ### 5.20 PROJEKTRA as customer zero
 

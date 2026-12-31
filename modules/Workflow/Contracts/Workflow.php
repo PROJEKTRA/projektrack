@@ -7,6 +7,7 @@
 
 namespace Modules\Workflow\Contracts;
 
+use Closure;
 use InvalidArgumentException;
 
 /**
@@ -32,6 +33,9 @@ final readonly class Workflow
 
     /** What an item needs first; besides these what WorkflowItems::needs() names. */
     public const array REQUIRE = ['assignee', 'estimate', 'due_date', 'work_package', 'comment', 'children_done', 'description', 'start_date', 'sprint', 'label', 'time'];
+
+    /** What only a module that asks people can meet (S-1915); a way with it is closed until it says so. */
+    public const string APPROVAL = 'approval';
 
     /** Who has it afterwards: nobody else, the person who moves it, its reporter, or nobody. */
     public const array ASSIGN = ['keep', 'actor', 'reporter', 'none'];
@@ -68,16 +72,38 @@ final readonly class Workflow
         return array_values(array_filter($this->transitions, fn (array $t): bool => $t['to'] !== $status && ($t['from'] === [] || in_array($status, $t['from'], true))));
     }
 
+    /**
+     * Whether a way takes the look of somebody else: a second person or an approval.
+     *
+     * @param  Transition  $transition
+     */
+    public static function closed(array $transition): bool
+    {
+        return $transition['other'] || in_array(self::APPROVAL, $transition['require'], true);
+    }
+
     /** Whether a status is reached only past a step for other eyes. */
     public function checked(string $status): bool
     {
-        if (! array_any($this->transitions, fn (array $t): bool => $t['other'])) {
+        return $this->behind($status, self::closed(...));
+    }
+
+    /** Whether a status is reached only past an approval: whoever gives it is named for this workflow. */
+    public function approved(string $status): bool
+    {
+        return $this->behind($status, fn (array $t): bool => in_array(self::APPROVAL, $t['require'], true));
+    }
+
+    /** @param Closure(Transition): bool $closed */
+    private function behind(string $status, Closure $closed): bool
+    {
+        if (! array_any($this->transitions, $closed)) {
             return false;
         }
         $free = [$this->initial()['key']];
         for ($i = 0; isset($free[$i]); $i++) {
             foreach ($this->from($free[$i]) as $way) {
-                if (! $way['other'] && ! in_array($way['to'], $free, true)) {
+                if (! $closed($way) && ! in_array($way['to'], $free, true)) {
                     $free[] = $way['to'];
                 }
             }
@@ -113,7 +139,7 @@ final readonly class Workflow
      */
     public static function missing(array $transition, array $present): array
     {
-        return array_values(array_filter($transition['require'], fn (string $need): bool => ($present[$need] ?? ! in_array($need, self::REQUIRE, true)) === false));
+        return array_values(array_filter($transition['require'], fn (string $need): bool => ($present[$need] ?? ! in_array($need, [...self::REQUIRE, self::APPROVAL], true)) === false));
     }
 
     /** @return Transition */

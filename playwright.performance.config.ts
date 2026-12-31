@@ -26,7 +26,8 @@ if (process.env.DB_CONNECTION && process.env.DB_CONNECTION !== 'sqlite') {
 export default {
     ...base,
     testDir: 'tests/performance',
-    timeout: 300_000,
+    // 40 rounds over all pages; the pages of 0.31 to 0.35 made them more.
+    timeout: 900_000,
     webServer: {
         ...base.webServer,
         reuseExistingServer: false,

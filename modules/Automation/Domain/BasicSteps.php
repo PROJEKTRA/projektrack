@@ -39,7 +39,7 @@ final class BasicSteps extends AutomationSource
         foreach ($this->automations->sources() as $source) {
             array_push($roles, ...$source->roles());
         }
-        $people = array_values(User::query()->whereNull('deactivated_at')->where('user_type', '!=', 'portal')->orderBy('name')->get(['id', 'name'])->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all());
+        $people = array_values(User::query()->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->orderBy('name')->get(['id', 'name'])->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all());
 
         return [
             ['key' => 'automation.notify', 'label' => 'automation:do.notify', 'items' => null, 'settings' => [
@@ -65,7 +65,7 @@ final class BasicSteps extends AutomationSource
                 array_push($ids, ...$this->who($to, $happened, $as));
             }
         }
-        $users = User::query()->whereIn('id', array_unique($ids))->whereNull('deactivated_at')->where('user_type', '!=', 'portal')->orderBy('name')->limit(self::MAX_PEOPLE)->get();
+        $users = User::query()->whereIn('id', array_unique($ids))->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->orderBy('name')->limit(self::MAX_PEOPLE)->get();
         if ($users->isEmpty()) {
             throw ValidationException::withMessages(['to' => __('automation:run.nobody')]);
         }

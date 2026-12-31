@@ -29,6 +29,13 @@ services:
       # The edge proxy adds its own address to X-Forwarded-For; the
       # application skips both proxies to find the client (rate limits).
       TRUSTED_PROXIES: ${PROXY_IP},${EDGE_PROXY_IP}
+      # As in compose.yaml, with the network "edge" (EDGE_SUBNET of deploy/edge, when it was changed there).
+      PROXY_NETWORKS: &networks ${PROXY_NETWORKS:-${PROJEKTRACK_SUBNET},${EDGE_SUBNET:-172.31.250.0/24},fc00::/7}
+
+  # The system check of every night and "Check now" run here.
+  scheduler:
+    environment:
+      PROXY_NETWORKS: *networks
 
 networks:
   edge:

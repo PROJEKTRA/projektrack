@@ -12,6 +12,7 @@ use App\Doctor\Doctor;
 use App\Doctor\DoctorAccess;
 use App\Doctor\Finding;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Notifications\TestMail;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Http\RedirectResponse;
@@ -30,9 +31,16 @@ class DoctorController extends Controller
     public function index(Request $request, Doctor $doctor, DoctorAccess $access): Response
     {
         abort_unless($access->allows($this->currentUser($request)), 404);
+
+        return Inertia::render('admin/Doctor', self::report($doctor));
+    }
+
+    /** @return array{checkedAt: string|null, findings: list<array{check: string, severity: string, ok: bool, detail: string|null, title: mixed, fix: mixed}>} what the last check found; also for the API */
+    public static function report(Doctor $doctor): array
+    {
         $last = $doctor->last();
 
-        return Inertia::render('admin/Doctor', [
+        return [
             'checkedAt' => $last['at'] ?? null,
             'findings' => $last === null ? [] : array_map(fn (Finding $finding): array => [
                 'check' => $finding->check,
@@ -42,7 +50,7 @@ class DoctorController extends Controller
                 'title' => __($finding->title()),
                 'fix' => __($finding->fix()),
             ], $last['findings']),
-        ]);
+        ];
     }
 
     /**
@@ -53,13 +61,17 @@ class DoctorController extends Controller
     {
         $user = $this->currentUser($request);
         abort_unless($access->allows($user), 404);
-
-        $cache->put(Doctor::REQUESTED_KEY, true, now()->addHour());
-        $audit->record('doctor.requested', null, [], $user);
+        self::ask($user, $cache, $audit);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:doctor.page.requested')]);
 
         return back();
+    }
+
+    public static function ask(User $user, Repository $cache, AuditLog $audit): void
+    {
+        $cache->put(Doctor::REQUESTED_KEY, true, now()->addHour());
+        $audit->record('doctor.requested', null, [], $user);
     }
 
     /**
@@ -70,7 +82,14 @@ class DoctorController extends Controller
     {
         $user = $this->currentUser($request);
         abort_unless($access->allows($user), 404);
+        $sent = self::sendMail($user, $audit);
+        Inertia::flash('toast', ['type' => $sent ? 'success' : 'warning', 'message' => __($sent ? 'core:doctor.test_mail.sent' : 'core:doctor.test_mail.failed')]);
 
+        return back();
+    }
+
+    public static function sendMail(User $user, AuditLog $audit): bool
+    {
         try {
             $user->notify(new TestMail($user));
             $sent = true;
@@ -79,8 +98,7 @@ class DoctorController extends Controller
             $sent = false;
         }
         $audit->record('doctor.test_mail', null, ['sent' => $sent], $user);
-        Inertia::flash('toast', ['type' => $sent ? 'success' : 'warning', 'message' => __($sent ? 'core:doctor.test_mail.sent' : 'core:doctor.test_mail.failed')]);
 
-        return back();
+        return $sent;
     }
 }

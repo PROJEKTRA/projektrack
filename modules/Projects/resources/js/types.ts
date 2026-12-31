@@ -15,6 +15,19 @@ export type CustomField = {
     in_list: boolean;
 };
 
+/** Why a light is not green (S-1921); the rule is null when the person may not see it. */
+export type HealthReason = {
+    rule: string | null;
+    percent?: number;
+    /** Something has no value yet: it is this much or more. */
+    at_least?: boolean;
+    /** The limit that was passed, and on which side of it the figure is. */
+    limit?: number;
+    side?: 'from' | 'above' | 'below';
+    name?: string;
+    days?: number;
+};
+
 export type ProjectRow = {
     id: string;
     number: string;
@@ -26,6 +39,8 @@ export type ProjectRow = {
     budget_minutes?: number | null;
     booked_minutes: number;
     health?: 'green' | 'amber' | 'red';
+    health_reasons?: HealthReason[];
+    health_unknown?: string[];
     /** What stands in the own fields the user may see, by field id. */
     fields?: Record<string, string>;
 };
@@ -39,6 +54,8 @@ export type PortfolioRow = {
     company: string;
     lead: { id: string; name: string } | null;
     health?: 'green' | 'amber' | 'red';
+    health_reasons?: HealthReason[];
+    health_unknown?: string[];
     planned_minutes: number | null;
     booked_minutes: number;
     budget_used?: number | null;
@@ -58,13 +75,15 @@ export type PortfolioGroup = {
     };
 };
 
-/** Hours of a job role in a contract in the month, the quarter or the contract of today. */
+/** Hours of a job role, or of the whole contract without one, in the month, the quarter or the contract of today. */
 export type RoleQuota = {
-    job_role_id: string;
+    job_role_id: string | null;
     role: string;
     period: string;
     minutes: number;
     used_minutes: number;
+    /** Booked and not approved yet; of a whole contract only. */
+    waiting_minutes: number | null;
     left_minutes: number;
     /** The contract starts within this period. */
     part: boolean;
@@ -90,6 +109,11 @@ export type ContractData = {
     fields?: Record<string, string>;
     /** Hours of job roles, for who may see the budget (S-1841). */
     quotas?: RoleQuota[];
+    /** Why it offers none of these hours today; for the same people. */
+    not_running?: {
+        why: 'ended' | 'closed' | 'not_started';
+        on: string | null;
+    } | null;
     totals?: ContractTotals;
     /** Where the monthly invoice of a retainer contract is set up (S-1722). */
     invoice_url?: string | null;
@@ -205,6 +229,36 @@ export type PackageTotals = {
     /** Only for who sees what it is made of; null where a part of it is not known (S-1828). */
     margin_minor?: number | null;
     margin_percent?: number | null;
+    /** Against the plan (S-1917): null until the work is done or above its plan. */
+    deviation_minutes?: number | null;
+    deviation_percent?: number | null;
+    /** Left of the plan while it is not left. */
+    left_minutes?: number | null;
+    /** Of the time and of what was bought. */
+    cost_total_minor?: number;
+    deviation_cost_minor?: number | null;
+    deviation_cost_percent?: number | null;
+};
+
+/** The project as a whole (S-1917). */
+export type WholeProject = PackageTotals & {
+    percent_complete: number;
+    /** Expenses nobody passes on, and the part of them that counts as cost. */
+    own_expenses_minor?: number;
+    own_expenses_counted_minor?: number;
+    own_expenses_other?: number;
+    own_expenses_missing?: number;
+    /** 1: an agreed price without a contract, so the income is not known. */
+    without_contract?: number;
+    /** Value of time by the hour and what was invoiced of agreed prices; null where a part is not known. */
+    income_minor?: number | null;
+    unpriced_minutes?: number;
+    invoices_left_out?: number;
+    budget_minor?: number;
+    used_minor?: number;
+    left_minor?: number;
+    expenses_minor?: number;
+    expenses_not_counted?: number;
 };
 
 export type ProjectDetails = ProjectRow & {
@@ -227,6 +281,7 @@ export type ProjectDetails = ProjectRow & {
     }[];
     contracts: ContractData[];
     work_packages: PackageData[];
+    totals: WholeProject;
     /** What the order was, so a move over that of somebody else is refused. */
     wbs_seen: string;
 };
@@ -251,6 +306,8 @@ export type ProjectFormMeta = {
         cost?: boolean;
         /** Whether values may be seen: the budget of money of a contract. */
         sales?: boolean;
+        /** A rule counts the budget of money, and the person may not see what is held against it. */
+        budget_locked?: boolean;
     };
 };
 

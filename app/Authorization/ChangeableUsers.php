@@ -24,7 +24,7 @@ final readonly class ChangeableUsers
     /** The user of the current tenant; 404 when unknown, 403 when out of reach. */
     public function find(User $actor, string $id): User
     {
-        $person = User::query()->findOrFail($id);
+        $person = User::query()->where('user_type', '!=', UserType::Service)->findOrFail($id);
         // Nobody comes back from being anonymous (S-1766).
         abort_if($person->id === $actor->id || $person->anonymized_at !== null, 403);
         // The administrator role reaches everybody: it can lack a right of a module that is gone (S-1785).

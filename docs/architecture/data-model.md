@@ -705,6 +705,7 @@ erDiagram
 | text_blocks | Used by quotes, invoices, emails. | 0.10 |
 | document_deliveries | Index `(tenant_id, document_type, document_id)`. | 0.9 |
 | shared_links | Token at least 128 bits, only the hash is stored. Default expiry 30 days. `purpose` = report_signoff, quote_acceptance, roadmap, portal_invite, download, csat. | 0.9 |
+| second_looks | Questions to a second person before a quote or an invoice goes out (S-1890, S-1891): `record_type`, `record_id`, `action` (send, finalize, cancel, credit), `version` of a quote, `mark` (hash of what was shown), amount, `status` (open, approved, refused, replaced), who asked and answered, `used_at`. `details` and `reason` are encrypted. A yes counts once. | 0.33 |
 | api_tokens | Personal access tokens with scopes. 0.9 uses the token library's column names: `token` (SHA-256 of the secret, unique), `abilities` (scopes), `tokenable` (the user); revoking deletes the row (audited), so there is no `revoked_at` (S-0913). | 0.9 |
 | oauth_clients, oauth_grants | Apps, ecosystem plugins, MCP clients. | 1.0 |
 | webhooks, webhook_deliveries | HMAC-signed; SSRF-checked target; exponential retry; disabled after repeated failure. | 1.0 |
@@ -718,7 +719,8 @@ erDiagram
 | Table | What | Story |
 |---|---|---|
 | users | `skills`, `languages` (lists of words, part of the personal export, emptied when a person is anonymised), `compact` (the display of the person on every device). | S-1813, S-1816 |
-| departments | `name` (unique per tenant), `lead_id`; `users.department_id` puts a person into one at most. Kept in place of `user_groups` for this: a person has one department, and it gives no right. Deleting one empties the column. | S-1855 |
+| departments | `name` (unique per tenant), `lead_id`; `users.department_id` puts a person into one at most. Kept in place of `user_groups` for this: a person has one department, and it gives no right but one: its lead may see the utilization of the team (S-2036). Deleting one empties the column. | S-1855 |
+| department_stays | Since when a person is in which department, or in none: `user_id`, `department_id` (nullable, without a foreign key, as one that was deleted stays for the months before), `valid_from`; unique `(tenant_id, user_id, valid_from)`. Only `Departments::move()` writes it; the utilization of teams reads it (S-2036). | 0.34 |
 | brand_profiles | `logo_light`: a light ground behind the logo on the dark sidebar. | S-1820 |
 | project_checks | The points to settle before a project starts, in order, with who settled them and when. `projects.checks_closed_at` closes the list. | S-1805 |
 | project_fields, project_field_values | `object` = project, work_package or contract; a value belongs to exactly one of the three (`project_id`, `work_package_id`, `contract_id`). | S-1811, S-1812 |
@@ -810,7 +812,6 @@ erDiagram
         string phone
         string position
         string locale
-        ulid portal_user_id
         datetime anonymized_at
         datetime deleted_at
     }
@@ -885,7 +886,7 @@ erDiagram
 | vat_id_validations | Unchangeable answers of public registers about the VAT number of a client (S-1799). | 0.25 |
 | tax_exemption_certificates | US sales tax exemption. | 1.0 |
 | addresses | Index `(tenant_id, owner_type, owner_id, kind)`. Address format per country rendered by locale data. | 0.9 |
-| contacts | Unique `(tenant_id, company_id, email_normalized)` when email present. `portal_user_id` soft link to `users` with `user_type` portal. | 0.9 |
+| contacts | Unique `(tenant_id, company_id, email_normalized)` when email present. An account of the portal is tied to a contact in `portal_accounts` (section 16). | 0.9 |
 | payment_terms | System terms (Net 15/30/45/60, due on receipt) use `name_string`. | 0.9 |
 | price_lists, price_list_items | Hourly rates are not here: they live in `rate_rules` with `price_list_id`. Items cover fixed items, materials and licenses. | 0.9 (hourly), 0.10 (items for quotes) |
 | crm_activities | Projection rebuilt from domain events; never authoritative. | 0.9 |
@@ -1095,15 +1096,22 @@ erDiagram
 | project_members | Unique `(project_id, user_id, project_role_id)`. | 0.9 |
 | contracts | Unique `(tenant_id, number)`. `contract_type` = framework, call_off, time_and_material, fixed_price, hour_package, retainer, maintenance. Default thresholds 70/90/100. | 0.9 |
 | client_roundings | Unique `(tenant_id, company_id)`; null is as the company, whose rule is a setting (`projects.rounding_minutes`, `projects.minimum_minutes`). On `contracts` null is as the client. The rule that counted is frozen on `time_entries` at the first approval (S-1836). Always rounded up. | 0.27 |
-| time_entry_changes | Minutes that came to or went from a day after it was over: `project_id`, `cell`, `work_date`, `minutes`, `entered_at`, `changed_at`. `cell` is a hash of person, work package, day and job role: it names nobody, but who knows the ids can work it out, so the rows count as personal data. No text and no reason. Goes with the project and with the data reset (S-1848). | 0.28 |
+| time_entry_changes | Minutes that came to or went from a day after it was over: `project_id`, `cell`, `place`, `work_date`, `minutes`, `entered_at`, `changed_at`. `cell` is a hash of person, work package, day and job role, `place` the same without the job role (S-2041, null in older rows), by which changes are added up: they name nobody, but who knows the ids can work it out, so the rows count as personal data. No text and no reason. Goes with the project and with the data reset (S-1848). | 0.28 |
+| utilization_targets | Unique `(tenant_id, scope)`; `scope` is the id of a department or `company`. `percent` is the target of the share of hours for customers, 1 to 100; no row means no target (S-2036). | 0.34 |
+| controlling_dashboards | Dashboards a person put together: `owner_id`, `name`, `cards` as JSON (id, figure, form, size, rows, filter, period). No value is kept: every card is counted for who looks. Checked against the list of figures on saving and again on reading (S-2048). | 0.34 |
+| controlling_dashboard_uses | Unique `(tenant_id, user_id, dashboard_id)`; the dashboards a person has beside the start page, `first` opens in place of it. Goes with the dashboard and the person (S-2048). | 0.34 |
+| controlling_schedules | A report by mail at fixed times (S-1924): report, filter, period, file, when. `at_time` is the time of the company, `next_at` UTC and null while it stands still. No figure. | 0.34 |
+| controlling_schedule_people | Who gets it; unique per schedule and person. Only accounts of the company. | 0.34 |
+| controlling_deliveries | One report for one person at one time: unique `(tenant_id, schedule_id, user_id, due_at)`, status `queued`, `sent`, `empty`, `left_out`, `failed`; kept 90 days. | 0.34 |
+| controlling_dashboard_shares | Who may look at a dashboard besides its owner: `user_id`, `department_id`, or neither for everybody of the company. Asked at every look; goes with the dashboard, the person and the department (S-1922). | 0.34 |
 | service_categories | Unique `(tenant_id, key)`; a row only once the company changed the list, what ships is in the code. `rate_class` goes to the invoice lines made from time. | 0.27 |
-| contract_role_quotas | Unique `(tenant_id, contract_id, job_role_id, period)`; `period` = month, quarter, term. `told` = first day of a period to the highest percentage told for it. The job role is kept while a row names it (S-1841). | 0.28 |
+| contract_role_quotas | Unique `(tenant_id, contract_id, job_role_id, period)`; without a job role the hours of the whole contract for a month or quarter (S-1908), of which `RoleQuotas::put()` keeps one each; `period` = month, quarter, term. `told` = first day of a period to the highest percentage told for it. The job role is kept while a row names it (S-1841). | 0.28 |
 | contract_budget_alerts | Unique `(tenant_id, contract_id, budget, threshold_pct)`, `budget` = hours, money (notices), hours_rules, money_rules (automation): each alert fires once. | 0.9 |
 | work_packages | Materialized path (`path` = zero-padded sort keys) plus `parent_id`; index `(tenant_id, project_id, path)`. `wbs_code` (1, 1.1, 1.1.2) recomputed on move. Portable tree without recursive CTE dependency. `scheduling_mode` = manual, auto. | 0.9 |
 | milestones | | 0.9 (list), 1.0 (Gantt) |
 | plan_dependencies | Unique `(tenant_id, project_id, predecessor, successor)`, both as `type:id` (package, milestone, issue; no foreign key, what is gone is left out); cycle check in the domain. FS, SS, FF, SF with lead/lag in calendar days, as a plan knows days and no hours. Nothing is moved by a dependency before 1.2; one that does not hold is marked. | 1.0 |
 | baselines, baseline_items | Immutable once captured. | 1.2 |
-| resource_assignments | Capacity planning per period. | 1.2 |
+| planning_allocations, planning_days | Built 30.12.2026 (S-1926): hours of a person on a work package from a first to a last day, in all (`minutes`) or as entered for each week (`minutes_per_week`), tentative or confirmed, with the minutes of each day as they were spread when somebody saved them. Nothing moves them later. `user_id` is null when the account was deleted, `left_on` keeps the last day then; hours after a person left are counted as open when they are read, evenly over the working days of the company. `lock_version` refuses a change of what somebody else changed meanwhile. Unique `(tenant_id, allocation_id, day)`; index `(tenant_id, project_id, end_date)`, `(tenant_id, user_id, end_date)`, `(tenant_id, day)`. | 0.34 |
 | project_templates | Templates of the company only; the shipped ones are JSON files in `modules/Projects/resources/templates`. `payload` = format 1: name and description (a text, or texts by language), packages, milestones, dependencies, days counted in working days, and a part per module (tasks and board, rules). Portable as a file; read with care when a project is made, never trusted. A project does not point back to its template. | 1.0 |
 | checklists | `owner_type` = tenant (getting started), project (kickoff), user (welcome). | 0.9 |
 
@@ -2257,6 +2265,8 @@ erDiagram
         ulid reporter_id
         ulid work_package_id
         ulid sprint_id FK
+        ulid release_id
+        string size
         decimal estimate_value
         string estimate_unit
         int original_estimate_minutes
@@ -2424,7 +2434,7 @@ erDiagram
 | issue_history | Append-only change log; feeds PQL `WAS`/`CHANGED` operators and burndown. | 1.0 |
 | custom_fields and values | `entity_type` allows reuse on work packages, service requests, ideas. Typed value columns keep PQL filters index-friendly on all engines; index `(tenant_id, custom_field_id, value_string)`, `(tenant_id, custom_field_id, value_number)`, `(tenant_id, custom_field_id, value_date)`, `(tenant_id, entity_type, entity_id)`. Multi-select = several rows. Built with one name per field and its choices, projects and types as JSON on `custom_fields`: few rows, read whole once per request. | 1.0 |
 | boards, board_columns, sprints | `board_type` = kanban, scrum. Sprint capacity reduced by absences. | 1.0 |
-| As built (Work) | `work_projects` (short name and next number of a project), `issue_types`, `issue_type_projects` (what a project does otherwise), `issues`, `issue_events` (history, append-only), `issue_comments`, `issue_links`, `issue_watchers`, `issue_labels` (the name itself), `issue_files`, `sprints` (plan and result as JSON), `boards` (one per project, columns as JSON). The number shown (`PRO-12`) is put together from both parts and not stored. `status` is the key in the workflow, `status_category` a copy for lists. | 1.0 |
+| As built (Work) | `work_projects` (short name and next number of a project), `issue_types`, `issue_type_projects` (what a project does otherwise), `issues`, `issue_events` (history, append-only; `run_id` names the run of a rule that made the change, S-2013), `issue_comments`, `issue_links`, `issue_watchers`, `issue_labels` (the name itself), `issue_files`, `sprints` (plan and result as JSON), `boards` (one per project, columns as JSON). The number shown (`PRO-12`) is put together from both parts and not stored. `status` is the key in the workflow, `status_category` a copy for lists. | 1.0 |
 | saved_filters | PQL text stored with English keywords; field names resolved at runtime. Built as `work_filters` (owner, name, query, shared) with `work_filter_tiles` (who has it on the dashboard). | 1.0 |
 | issue_times | Built 11.12.2026: minutes a person booked on a task, with `time_entry_id` as a soft reference. The time entry alone counts for controlling and invoices; emptying it in the timesheet removes these rows. Instead of `time_entries.issue_id`, because one cell of the timesheet can hold the time of several tasks. | 1.0 |
 
@@ -2572,8 +2582,7 @@ erDiagram
 
 ## 15. Automation, approvals and SLA
 
-Built in 1.0 (see the amendment of ADR-0007): `automation_rules` (`project_id` empty = whole company, `trigger`, `owner_id`, `enabled`, `paused`, `next_run_at`), `automation_rule_versions` (`definition` as JSON, immutable) and `automation_runs` (status, item, log, steps left, `resume_at`, chain). Runs, waits, logs and counters of the plan below are one table, `automation_runs`. Templates are shipped with the modules. Business adds `automation_connections` (webhooks in and out; secret encrypted, token as SHA-256), `automation_approvals` and `automation_approval_votes`. The other tables are planned.
-
+Built in 1.0 (see the amendment of ADR-0007): `automation_rules` (`project_id` empty = whole company, `trigger`, `owner_id`, `runs_as_id` (a service account in place of the owner, without a foreign key so that a rule stops when it is gone), `enabled`, `paused`, `next_run_at`), `automation_rule_versions` (`definition` as JSON, immutable; `scope` since 0.33: the project the version was written for or "company", empty where that is not known) and `automation_runs` (status, item, `item_id` and `about` (trigger and record of another rule its texts tell of) since 0.33, log, steps left, `resume_at`, chain). `automation_heard` keeps what happened for 30 days, at most the newest 1,000 of each trigger, encrypted, so that a rule can be tried on it (S-2015). Runs, waits, logs and counters of the plan below are one table, `automation_runs`. Templates are shipped with the modules. Business adds `automation_connections` (webhooks in and out; secret encrypted, token as SHA-256), `automation_approvals` (`position` = the step that waits, `attempt` = it began anew, `plan` = all steps, encrypted, `sends_hash`, the item it is about, `started_by`, S-1909, `about`: trigger and record of the rule that asked; deleted a year after the answer), `automation_approval_votes` (one for each person, step and attempt, with the hash of what was shown and `decided_by` for a deputy), `automation_questions` (what a contact of a customer was asked and said, S-2000: text as shown, encrypted, with `shown_hash`; `ended_at` when the contact is gone; no foreign key to the contact; when the contact is erased an answer stays without name, address and words) and `automation_accounts` (the users of the kind Service that rules may run as, S-2006). The other tables are planned. 
 ```mermaid
 erDiagram
     automation_rules {
@@ -2767,25 +2776,44 @@ erDiagram
 
 ## 16. Service desk
 
+Built in 0.32 (S-1893 to S-1896, S-1970 to S-1994, ADR-0012), smaller than the target model below. A request is a task: status, assignee, notes and time stay in the tables of Tasks, which are reached through `Modules\Work\Contracts\Tasks` only. Every table carries the tenant in its foreign keys:
+
+| Table | What it holds |
+|---|---|
+| service_desk_settings | One row for each tenant: next number of a request, how staff are named to customers, the greeting in each language, days in which a customer can open a closed request again. |
+| portal_accounts | Ties an account of the type portal to one customer and one contact: invited, confirmed, closed, and whether it sees all requests. Unique `(tenant_id, user_id, company_id)`. Takes the place of `contacts.portal_user_id`. |
+| request_types | A kind of request: texts by language and up to 20 questions as JSON, type and priority of the task. |
+| service_places | Project and work package for the requests of a customer, for all kinds or for one. |
+| service_public_statuses | What customers read for a status of a workflow, and whether the clocks stand still in it; no row for the usual. |
+| service_queues | A queue the company adds: name, filter as JSON, order and its head (`head_id`, whom rules tell). What it holds is asked for each person; with `handed_only` only what a rule handed to it. |
+| service_covers, service_handovers | Who stands in for whom on requests and until when, never why; each request that went to a deputy (`taken`), or stayed because the deputy may not open it. |
+| service_sortings | What AI proposed for a request (S-1913): kind, queue, priority, what it was not sure of, a reason of one sentence, the rule that asked, the state, and for undoing what was set (`set`) and what stood there (`before`). The last one of a request counts. The reason goes when words of the customer are erased. |
+| service_queue_people | Among whom a rule gives requests of a queue out: the place in the list and `turn`, the lowest is next. |
+| service_hours | When the service works: time zone, seven days with their spans in minutes of the day, region of public holidays, own days. |
+| service_target_sets | Minutes to the first reply and the solution by priority, for all, a customer or a contract (`scope`); `nobody_minutes` after which rules hear that nobody has a request. Unique `(tenant_id, scope)`. |
+| service_clocks | Three for each request with targets, `reply`, `solve` and `nobody` (how long nobody has it, only for rules): target, minutes used before it was started last, since when it runs, when it warns and is due, when it was missed and when it ended. Counted, never ticked (ADR-0007, 13). |
+| service_requests | Number, customer, contact, requester, subject, answers with the question as it was worded, channel, public status, and the task (`issue_id`, null while it waits for a project). `agreement` keeps the targets it arrived with, `said_solved_at` when the customer said it is solved while staff still have something to enter, `follows_id` the closed request it is about, `contract_id` the contract of the package it was put into: only another one changes its targets, `service_queue_id` the queue a rule handed it to. Unique `(tenant_id, number)` and `(tenant_id, sent_key)`. |
+| service_messages | What both sides wrote. Append-only: only the text can be removed, with who and when. Notes of staff are comments of the task and never here. |
+| service_message_files | Files of a message; the file itself is in `files`. |
+| service_events | History of a request for staff. Append-only, without texts of customers. |
+| service_mails | One mail to one address: kind, language, queued, sent or failed, and the hash of the key an answer is known by. |
+| service_mail_stops | Which mails an address does not want: of one request, of one kind, or all; also that a mail to it came back. |
+| service_mailboxes | A mailbox that is read for requests: server, user name, encrypted password, address, kind of request, how far it was read, last error, state of the test mail. |
+| service_inbound_mails | One mail that came in and what became of it. Sender, subject and text are encrypted and stand here only while it waits for a person; the row goes after 90 days. Unique `(tenant_id, mail_key)`, a hash of the mail, so that it counts once. |
+| service_inbound_files | Files of a mail that waits; the file itself is in `files`. |
+| service_blocked_senders | An address, or a domain with all unknown senders, whose mails are spam. |
+
+Target model. What is built differs where the table above says so. There is one service desk in a company, which hangs on no project, so there is no table `service_desks` (ADR-0012, point 4). The hour budget of a contract is an internal budget and no quota sold to the customer, so requests have no table of used quotas (ADR-0010).
+
 ```mermaid
 erDiagram
-    service_desks {
-        ulid id PK
-        ulid project_id
-        string portal_key
-        string name
-        ulid brand_profile_id
-        bool portal_enabled
-    }
     request_type_groups {
         ulid id PK
-        ulid service_desk_id FK
         string name_string
         int sort_order
     }
     request_types {
         ulid id PK
-        ulid service_desk_id FK
         ulid request_type_group_id FK
         string key
         ulid issue_type_id
@@ -2816,7 +2844,6 @@ erDiagram
     service_requests {
         ulid id PK
         ulid issue_id UK
-        ulid service_desk_id FK
         ulid request_type_id FK
         ulid requester_contact_id
         ulid company_id
@@ -2834,7 +2861,6 @@ erDiagram
     }
     queues {
         ulid id PK
-        ulid service_desk_id FK
         string name
         text filter_pql
         string assignment_strategy
@@ -2853,7 +2879,6 @@ erDiagram
     }
     canned_responses {
         ulid id PK
-        ulid service_desk_id FK
         string key
         bool is_shared
         ulid owner_id
@@ -2867,7 +2892,6 @@ erDiagram
     }
     inbound_mailboxes {
         ulid id PK
-        ulid service_desk_id FK
         string protocol
         string address
         enc config
@@ -2898,14 +2922,6 @@ erDiagram
         text comment
         datetime responded_at
     }
-    support_quota_consumptions {
-        ulid id PK
-        ulid contract_id
-        ulid service_request_id FK
-        ulid time_entry_id
-        string period_key
-        int minutes
-    }
     change_assessments {
         ulid id PK
         ulid service_request_id FK
@@ -2934,43 +2950,34 @@ erDiagram
         ulid service_request_id PK
     }
 
-    service_desks ||--o{ request_type_groups : organizes
-    service_desks ||--o{ request_types : offers
     request_type_groups ||--o{ request_types : groups
     request_types ||--o{ request_type_translations : "translated in"
     request_types ||--o{ request_type_fields : asks
     request_types ||--o{ request_type_visibility : "visible to"
     request_types ||--o{ service_requests : classifies
-    service_desks ||--o{ service_requests : receives
     service_requests ||--o{ request_participants : involves
-    service_desks ||--o{ queues : sorts
     queues ||--o| queue_assignment_state : rotates
-    service_desks ||--o{ canned_responses : provides
     canned_responses ||--o{ canned_response_translations : "translated in"
-    service_desks ||--o{ inbound_mailboxes : listens
     inbound_mailboxes ||--o{ inbound_messages : receives
     service_requests ||--o{ inbound_messages : threads
     service_requests ||--o| csat_surveys : surveys
     csat_surveys ||--o| csat_responses : answered
-    service_requests ||--o{ support_quota_consumptions : consumes
     service_requests ||--o| change_assessments : assesses
     request_types ||--o{ kb_deflections : deflects
     customer_assets ||--o{ asset_links : "linked to"
     service_requests ||--o{ asset_links : concerns
 ```
 
-A service request is an issue (Work module) plus a `service_requests` extension row, so boards, PQL, workflows and time booking work unchanged.
+A service request is a row in `service_requests` with an issue (Work module) beside it, so boards, PQL, workflows and time booking work unchanged. Without a project it waits without an issue (ADR-0012, point 5).
 
 | Table | Key constraints and indexes | First release |
 |---|---|---|
-| service_desks | Unique `(tenant_id, portal_key)`. | 1.1 |
 | request_types | `itil_process` = incident, service_request, problem, change, major_incident. | 1.1 |
 | request_type_visibility | Service catalog per customer; no rows = visible to all. | 1.1 |
 | service_requests | Unique `(issue_id)`; index `(tenant_id, company_id, resolved_at)`. | 1.1 |
 | queue_assignment_state | Row lock for round robin. | 1.1 |
 | inbound_messages | Unique `(inbound_mailbox_id, message_id_header)`: idempotent email ingestion. | 1.1 |
 | csat_surveys, csat_responses | One survey per resolved request. | 1.1 |
-| support_quota_consumptions | Index `(tenant_id, contract_id, period_key)`; fires quota-low events. | 1.1 |
 | change_assessments | CAB approval through the approval engine. | 1.1 |
 | kb_deflections | Requires Knowledge module (soft reference to pages). | 1.3 |
 | customer_assets, asset_links | Assets light. | 1.3 |
@@ -3263,140 +3270,133 @@ erDiagram
 
 ## 19. Product management
 
+Decision: ADR-0014. A task keeps the id of its release (`issues.release_id`, no foreign key), there is no table `release_items`. Ids of tasks, clients and contacts have no foreign key either: those modules answer through contracts. Built with 0.35.
+
 ```mermaid
 erDiagram
     products {
         ulid id PK
         string key
         string name
-        ulid owner_id
+        ulid responsible_id
         text description
+        string state
+        string color
+        string measure
+        json ready_needs
     }
-    goals {
+    product_projects {
+        ulid product_id FK
+        ulid project_id
+    }
+    product_goals {
         ulid id PK
         ulid product_id FK
-        ulid parent_goal_id FK
+        ulid parent_id FK
         string title
-        string metric
-        date target_date
-        string status
+        date starts_on
+        date ends_on
+        string state
+        json result
     }
-    initiatives {
+    product_initiatives {
         ulid id PK
         ulid product_id FK
         ulid goal_id FK
         string title
-        string status
-        string theme
+        string state
         string horizon
-        date start_date
-        date end_date
         string rank
+        date starts_on
+        date ends_on
+        boolean outside
     }
-    initiative_items {
-        ulid initiative_id PK
-        ulid issue_id PK
+    product_initiative_items {
+        ulid initiative_id FK
+        ulid issue_id
+        ulid project_id
     }
-    releases {
+    product_backlog_items {
+        ulid product_id FK
+        ulid issue_id
+        string rank
+        string refinement
+    }
+    product_releases {
         ulid id PK
         ulid product_id FK
-        ulid project_id
         string name
         string version
-        string status
-        date start_date
-        date release_date
-        datetime released_at
+        string state
+        date starts_on
+        date planned_on
+        date released_on
+        boolean outside
+        json result
     }
-    release_items {
-        ulid release_id PK
-        ulid issue_id PK
-    }
-    release_notes {
+    product_release_notes {
         ulid id PK
         ulid release_id FK
-        string locale
-        text body
+        integer version
+        json texts
         datetime published_at
     }
-    ideas {
+    product_ideas {
         ulid id PK
         ulid product_id FK
         string title
-        text description
-        string status
-        string source
-        ulid submitted_by_user_id
-        ulid submitted_by_contact_id
-        string rank
+        text body
+        string state
+        text answer
+        text internal_note
+        ulid issue_id
+        ulid initiative_id
+        ulid company_id
+        boolean outside
+        string outside_title
     }
-    idea_votes {
-        ulid id PK
+    product_idea_votes {
         ulid idea_id FK
-        string voter_type
-        ulid voter_id
-        int weight
+        ulid user_id
+        ulid company_id
+        ulid contact_id
     }
-    idea_links {
-        ulid id PK
+    product_idea_requests {
         ulid idea_id FK
-        string target_type
-        ulid target_id
+        ulid company_id
+        ulid contact_id
     }
-    scoring_frameworks {
+    product_roadmap_shares {
         ulid id PK
-        string key
-        string name_string
-        json formula
-    }
-    scoring_fields {
-        ulid id PK
-        ulid scoring_framework_id FK
-        string key
-        string value_type
-        decimal weight
-    }
-    item_scores {
-        ulid id PK
-        string item_type
-        ulid item_id
-        ulid scoring_field_id FK
-        decimal value
-    }
-    roadmaps {
-        ulid id PK
-        ulid product_id FK
-        string name
-        string layout
-        string grouping
-        json filters
-        ulid shared_link_id
+        json product_ids
+        json options
     }
 
-    products ||--o{ goals : pursues
-    goals ||--o{ goals : "parent of"
-    products ||--o{ initiatives : plans
-    goals ||--o{ initiatives : "achieved by"
-    initiatives ||--o{ initiative_items : "delivered by"
-    products ||--o{ releases : ships
-    releases ||--o{ release_items : contains
-    releases ||--o{ release_notes : "described by"
-    products ||--o{ ideas : collects
-    ideas ||--o{ idea_votes : "voted by"
-    ideas ||--o{ idea_links : "linked to"
-    scoring_frameworks ||--o{ scoring_fields : defines
-    scoring_fields ||--o{ item_scores : scores
-    products ||--o{ roadmaps : "shown in"
+    products ||--o{ product_projects : "built by"
+    products ||--o{ product_goals : pursues
+    product_goals ||--o{ product_goals : "parent of"
+    products ||--o{ product_initiatives : plans
+    product_goals ||--o{ product_initiatives : "achieved by"
+    product_initiatives ||--o{ product_initiative_items : "delivered by"
+    products ||--o{ product_backlog_items : orders
+    products ||--o{ product_releases : ships
+    product_releases ||--o{ product_release_notes : "described by"
+    products ||--o{ product_ideas : collects
+    product_ideas ||--o{ product_idea_votes : "voted by"
+    product_ideas ||--o{ product_idea_requests : "asked for by"
 ```
 
 | Table | Key constraints and indexes | First release |
 |---|---|---|
-| products, goals, initiatives | `horizon` = now, next, later. | 1.2 |
-| releases, release_items | Releases also serve Scrum fix versions; `project_id` optional. | 1.0 (versions on issues), 1.2 (roadmap) |
-| release_notes | Unique `(release_id, locale)`. | 1.2 |
-| ideas, idea_votes | Unique `(idea_id, voter_type, voter_id)`; portal contacts can vote. | 1.2 |
-| scoring_frameworks, scoring_fields, item_scores | RICE, WSJF, MoSCoW, value vs effort, custom. Unique `(item_type, item_id, scoring_field_id)`. | 1.2 |
-| roadmaps | Shareable read-only link (white-labeled). | 1.2 |
+| products, product_projects | Unique `(tenant_id, key)`; unique `(tenant_id, project_id)`: a project works for one product until S-2064. | 0.35 |
+| product_goals, product_initiatives | `horizon` = now, next, later. Goals in two levels. Initiatives are deleted softly for 90 days. | 0.35 |
+| product_initiative_items, product_backlog_items | Unique `(tenant_id, issue_id)`: a task is in one initiative and in one order at most. | 0.35 |
+| product_releases | Sums of a release that is out are kept in `result`, by project. `shares` holds the percent of the time people have for it, only where it is not 100. | 0.35 |
+| product_release_notes | One row per version; the draft has no version. A published version does not change. | 0.35 |
+| product_ideas, product_idea_votes, product_idea_requests | Unique `(idea_id, user_id)`; public answer and internal note are two columns. `company_id` of an idea is set only when a customer sent it from the portal; votes of the portal keep customer and contact. `outside` and `outside_title` are what all customers read (S-2071). | 0.35 |
+| product_events | History of initiatives, releases and ideas. | 0.35 |
+| product_roadmap_shares | What a shared link shows (S-1937); the link itself is one of the core. | 0.35 |
+| scores (RICE, WSJF, MoSCoW, value and effort) | Planned with S-1940. | open |
 
 ---
 
@@ -3943,7 +3943,7 @@ erDiagram
 |---|---|---|
 | import_jobs, import_job_items | Unique `(import_job_id, source_ref)`; mapping from source IDs to Projektrack IDs makes re-runs idempotent. Sources: csv_clients (0.9), spreadsheet_reports (0.10), previous_tool (1.0), tracker_export, wiki_export, plan_xml (1.3). | 0.9 |
 | onboarding_progress | Unique `(tenant_id, user_id, flow, step_key)`; tenant-level steps have `user_id` NULL. | 0.9 |
-| sample_data_sets | Removal deletes exactly the manifest's rows. | 0.9 |
+| sample_data_sets | Removal deletes exactly the manifest's rows. Built as `sample_records`: kind, id and given name of each record; `sample_set` keeps the sample of an empty company and that of the service desk (S-1988) apart. | 0.9 |
 | calendar_connections | CalDAV, Microsoft 365, Google (described as calendar connectors). | 1.3 |
 | payment_provider_accounts | Tenant is the merchant. | 1.1 |
 | data_subject_requests | GDPR/CCPA export and erasure respecting retention. | 0.9 |
@@ -3973,7 +3973,7 @@ SaaS control plane data (instances, regions, rollout waves, backups, tenant rout
 | Service desk | 22 |
 | Absences | 14 |
 | Knowledge | 11 |
-| Product | 14 |
+| Product | 15 |
 | Licensing | 17 |
 | AI | 15 |
 | Reporting and dashboards | 8 |
@@ -4042,8 +4042,8 @@ Modules never read or write another module's tables. They interact through:
 | SupportQuotaLow | servicedesk | notifications (account manager), automation | 1.1 |
 | CsatSubmitted | servicedesk | reporting, automation | 1.1 |
 | PagePublished, PageUpdated | knowledge | search, AI (summaries, answers index), service desk (deflection) | 1.3 |
-| IdeaSubmitted, IdeaStatusChanged | product | notifications (requester feedback), automation | 1.2 |
-| ReleaseShipped | product | knowledge (release notes page), notifications, shared roadmap | 1.2 |
+| product.idea_submitted, product.idea_answered (`Happened`) | product | notifications (requester feedback), automation | 1.2 |
+| product.released (`Happened`) | product | knowledge (release notes page), notifications, shared roadmap | 1.2 |
 | SubscriptionChanged | licensing | invoices (seat change invoice), licensing (refresh license) | 0.9 |
 | LicenseIssued, LicenseActivated, LicenseExpired, LicenseRevoked | licensing | notifications (activation email), crm timeline, audit | 0.9 |
 | LicenseCheckInReceived | licensing | licensing (true-up warnings), reporting (MRR/ARR) | 0.9 |

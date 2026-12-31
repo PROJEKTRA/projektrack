@@ -48,18 +48,10 @@ class Project extends Model implements ProjectScoped
         return $this->id;
     }
 
-    /** green, amber from the threshold of the hour budget, red above the budget. */
-    public function health(int $bookedMinutes): string
+    /** Before an amount is written: who changes the currency of the project comes before or after it, never in between. */
+    public static function holdCurrency(string $id): void
     {
-        if ($this->budget_minutes === null || $this->budget_minutes === 0) {
-            return 'green';
-        }
-
-        return match (true) {
-            $bookedMinutes > $this->budget_minutes => 'red',
-            $bookedMinutes * 100 >= $this->budget_minutes * $this->amber_percent => 'amber',
-            default => 'green',
-        };
+        self::query()->whereKey($id)->lockForUpdate()->first();
     }
 
     protected static function booted(): void

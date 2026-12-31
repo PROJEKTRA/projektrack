@@ -8,6 +8,7 @@
 namespace Modules\Work\Domain;
 
 use App\Audit\AuditLog;
+use App\Authorization\UserType;
 use App\Automation\Causation;
 use App\Automation\Happened;
 use App\Files\FileStore;
@@ -24,6 +25,9 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Work\Contracts\Releases;
+use Modules\Work\Contracts\TaskGone;
+use Modules\Work\Contracts\WayApprovals;
 use Modules\Workflow\Contracts\Workflow;
 use Modules\Workflow\Contracts\Workflows;
 
@@ -32,7 +36,9 @@ use Modules\Workflow\Contracts\Workflows;
  * in their history and a word to the people it concerns. The caller checks
  * the permissions; the workflow decides on every move.
  *
- * @phpstan-type Values array{title?: string, description?: string|null, issue_type_id?: string, parent_id?: string|null, priority?: string, assignee_id?: string|null, reporter_id?: string, work_package_id?: string|null, sprint_id?: string|null, points?: string|null, estimate_minutes?: int|null, start_date?: string|null, due_date?: string|null}
+ * @phpstan-import-type Transition from Workflow
+ *
+ * @phpstan-type Values array{title?: string, description?: string|null, issue_type_id?: string, parent_id?: string|null, priority?: string, assignee_id?: string|null, reporter_id?: string, work_package_id?: string|null, sprint_id?: string|null, release_id?: string|null, points?: string|null, size?: string|null, estimate_minutes?: int|null, start_date?: string|null, due_date?: string|null}
  */
 final class Issues
 {
@@ -52,6 +58,7 @@ final class Issues
         private readonly AuditLog $audit,
         private readonly TenantContext $tenant,
         private readonly Fields $fields,
+        private readonly Releases $releases,
     ) {}
 
     /** The short name and the numbers of a project; made from its name on first use. */
@@ -101,7 +108,7 @@ final class Issues
      */
     public function create(string $projectId, array $values, array $labels, User $actor, ?array $own = null): Issue
     {
-        $values = ['description' => null, 'parent_id' => null, 'priority' => 'normal', 'assignee_id' => null, 'work_package_id' => null, 'sprint_id' => null, 'points' => null, 'estimate_minutes' => null, 'start_date' => null, 'due_date' => null, ...$values];
+        $values = ['description' => null, 'parent_id' => null, 'priority' => 'normal', 'assignee_id' => null, 'work_package_id' => null, 'sprint_id' => null, 'release_id' => null, 'points' => null, 'size' => null, 'estimate_minutes' => null, 'start_date' => null, 'due_date' => null, ...$values];
         $values['reporter_id'] ??= $actor->id;
         $projectKey = $this->project($projectId)->id;
         $issue = DB::transaction(function () use ($projectId, $projectKey, $values, $labels, $actor, $own): Issue {
@@ -141,8 +148,9 @@ final class Issues
      * @param  list<string>|null  $labels  null leaves them
      * @param  int|null  $seen  version the author looked at; null writes over anything
      * @param  array<array-key, mixed>  $own  fields of the company that change
+     * @param  bool  $quiet  who gets it hears of it in another way
      */
-    public function change(string $id, array $values, ?array $labels, ?int $seen, User $actor, array $own = []): Issue
+    public function change(string $id, array $values, ?array $labels, ?int $seen, User $actor, array $own = [], bool $quiet = false): Issue
     {
         $before = '';
         $assigned = null;
@@ -159,7 +167,11 @@ final class Issues
             $this->check($issue, $type, $changed, $actor);
             if (in_array('issue_type_id', $changed, true)) {
                 $this->retype($issue, $type);
-                $changed = [...$changed, ...array_filter(['status', 'status_category'], fn (string $f): bool => $issue->isDirty($f))];
+                // A part goes with its task, so it has no release of its own.
+                if ($type->level === -1) {
+                    $issue->release_id = null;
+                }
+                $changed = array_values(array_unique([...$changed, ...array_filter(['status', 'status_category', 'release_id'], fn (string $f): bool => $issue->isDirty($f))]));
             }
             $had = $has = null;
             if ($labels !== null) {
@@ -193,7 +205,7 @@ final class Issues
 
             return $issue;
         }, 3);
-        if ($assigned !== null) {
+        if ($assigned !== null && ! $quiet) {
             $this->tell([$assigned], 'work.assigned', $issue, $actor);
         }
         $this->tell($this->mentioned($issue->description, $before, $issue->project_id), 'work.mentioned', $issue, $actor);
@@ -212,24 +224,57 @@ final class Issues
      */
     public function move(string $id, string $how, bool $byStatus, ?string $comment, User $actor): Issue
     {
+        return $this->take($id, $how, $byStatus, $comment, $actor, null);
+    }
+
+    /**
+     * Asks for the approval a way needs (S-1915). Everything else it needs has to be there; a comment is written now, by
+     * who asks.
+     */
+    public function askApproval(string $id, string $key, ?string $comment, User $actor): void
+    {
+        $issue = Issue::query()->findOrFail($id);
+        $workflow = $this->workflows->find($issue->workflow_id) ?? throw new \LogicException('A task has a workflow.');
+        $way = array_find($workflow->available($issue->status, $this->person($issue, $actor, $this->lastSteps([$issue->id]))), fn (array $t): bool => $t['key'] === $key);
+        if ($way === null || ! in_array(Workflow::APPROVAL, $way['require'], true)) {
+            throw ValidationException::withMessages(['transition' => __('work:errors.no_way')]);
+        }
+        $this->needs($way, [...$this->present($issue, $comment), Workflow::APPROVAL => true]);
+        app(WayApprovals::class)->ask(['task' => $issue->id, 'project' => $issue->project_id, 'workflow' => $workflow->id, 'key' => $way['key'], 'name' => $way['name'], 'from' => $issue->status, 'to' => $way['to']], $actor);
+        if ($comment !== null && in_array('comment', $way['require'], true)) {
+            $this->comment($issue, $comment, $actor);
+        }
+    }
+
+    /**
+     * The way that was asked for, after the yes: only in the workflow and from where the task stood then, and to where
+     * the way led.
+     */
+    public function approved(string $id, string $workflow, string $key, string $from, string $to, User $actor): Issue
+    {
+        return $this->take($id, $key, false, null, $actor, ['workflow' => $workflow, 'from' => $from, 'to' => $to]);
+    }
+
+    /** @param array{workflow: string, from: string, to: string}|null $approved */
+    private function take(string $id, string $how, bool $byStatus, ?string $comment, User $actor, ?array $approved): Issue
+    {
         $assigned = null;
-        [$issue, $status, $tell] = DB::transaction(function () use ($id, $how, $byStatus, $comment, $actor, &$assigned): array {
+        [$issue, $status, $tell] = DB::transaction(function () use ($id, $how, $byStatus, $comment, $actor, $approved, &$assigned): array {
             $issue = $this->locked($id);
             $workflow = $this->workflows->find($issue->workflow_id) ?? throw new \LogicException('A task has a workflow.');
             $person = $this->person($issue, $actor, $this->lastSteps([$issue->id]));
-            $way = array_find($workflow->available($issue->status, $person), fn (array $t): bool => $t[$byStatus ? 'to' : 'key'] === $how);
+            $way = $approved !== null ? $this->way($workflow, $issue, $how, $approved)
+                : array_find($workflow->available($issue->status, $person), fn (array $t): bool => $t[$byStatus ? 'to' : 'key'] === $how);
             if ($way === null) {
                 $other = array_any($workflow->available($issue->status, [...$person, 'before' => false]), fn (array $t): bool => $t[$byStatus ? 'to' : 'key'] === $how);
                 throw ValidationException::withMessages(['transition' => __($other ? 'work:errors.other_person' : 'work:errors.no_way')]);
             }
-            $missing = Workflow::missing($way, $this->present($issue, $comment));
-            if ($missing !== []) {
-                throw ValidationException::withMessages(['transition' => __('work:errors.missing', ['what' => implode(', ', array_map(fn (string $m): string => str_starts_with($m, 'field:') ? ($this->fields->find(substr($m, 6))->name ?? '') : (string) __("work:need.{$m}"), $missing))])]);
-            }
+            $this->needs($way, [...$this->present($issue, $comment), ...($approved === null ? [] : [Workflow::APPROVAL => true, 'comment' => true])]);
             $status = $workflow->status($way['to']) ?? throw new \LogicException('A transition leads to a status.');
             $assignee = match ($way['assign']) {
-                'actor' => $actor->id,
-                'reporter' => $issue->reporter_id,
+                // An account that only writes for others is nobody to give a task to, nor is who approved it from outside of the project.
+                'actor' => $actor->user_type === UserType::Service || ($approved !== null && ! isset($this->access->people($issue->project_id)[$actor->id])) ? $issue->assignee_id : $actor->id,
+                'reporter' => User::query()->whereKey($issue->reporter_id)->where('user_type', UserType::Service)->exists() ? $issue->assignee_id : $issue->reporter_id,
                 'none' => null,
                 default => $issue->assignee_id,
             };
@@ -337,6 +382,7 @@ final class Issues
             $this->note($issue, 'deleted', null, null, $actor);
             $this->audit->record('work.issue_deleted', $issue, ['no' => $issue->no, 'project' => $issue->project_id], $actor);
             $issue->delete();
+            event(new TaskGone($issue->id, actorId: $actor->id));
             DB::afterCommit(fn () => Cache::forget(IssueReader::labelsKey($issue->project_id)));
         }, 3);
     }
@@ -362,9 +408,18 @@ final class Issues
             if ($issue->sprint_id !== null && $issue->status_category !== 'done' && Sprint::query()->whereKey($issue->sprint_id)->where('state', '!=', 'closed')->doesntExist()) {
                 $issue->sprint_id = null;
             }
+            if ($issue->release_id !== null && $issue->status_category !== 'done' && $this->releases->shown() && $this->releases->problem($issue->release_id, $issue->project_id) !== null) {
+                $issue->release_id = null;
+            }
+            $left = array_filter(['parent_id', 'sprint_id', 'release_id'], fn (string $f): bool => $issue->isDirty($f));
+            $this->note($issue, 'restored', null, null, $actor);
+            // What it is no longer part of was so until now: earlier days keep it.
+            foreach ($left as $field) {
+                $this->note($issue, $field, self::text($issue->getOriginal($field)), null, $actor);
+            }
             $issue->lock_version++;
             $issue->restore();
-            $this->note($issue, 'restored', null, null, $actor);
+            event(new TaskGone($issue->id, back: true, actorId: $actor->id));
             $this->audit->record('work.issue_restored', $issue, ['no' => $issue->no, 'project' => $issue->project_id], $actor);
             DB::afterCommit(fn () => Cache::forget(IssueReader::labelsKey($issue->project_id)));
 
@@ -494,11 +549,14 @@ final class Issues
 
     public function attach(Issue $issue, UploadedFile $upload, User $actor): IssueFile
     {
-        return DB::transaction(function () use ($issue, $upload, $actor): IssueFile {
+        // Before the transaction, which would take back the entry in the audit log that a file was refused as malware.
+        $checked = $this->files->check($upload, 'attachments', $actor, keep: true);
+
+        return DB::transaction(function () use ($issue, $upload, $actor, $checked): IssueFile {
             if (IssueFile::query()->where('issue_id', $issue->id)->count() >= self::MAX_FILES) {
                 throw ValidationException::withMessages(['file' => __('work:errors.files', ['limit' => self::MAX_FILES])]);
             }
-            $file = $this->files->store($upload, 'attachments', $actor);
+            $file = $this->files->store($upload, 'attachments', $actor, checked: $checked);
             $this->note($issue, 'file', null, $file->original_name, $actor);
 
             return IssueFile::query()->create(['issue_id' => $issue->id, 'file_id' => $file->id]);
@@ -519,6 +577,31 @@ final class Issues
     }
 
     /**
+     * @param  array{workflow: string, from: string, to: string}  $approved
+     * @return Transition
+     */
+    private function way(Workflow $workflow, Issue $issue, string $key, array $approved): array
+    {
+        return ($workflow->id !== $approved['workflow'] || $issue->status !== $approved['from'] ? null : array_find($workflow->from($issue->status), fn (array $t): bool => $t['key'] === $key && $t['to'] === $approved['to'] && in_array(Workflow::APPROVAL, $t['require'], true)))
+            ?? throw ValidationException::withMessages(['transition' => __('work:errors.approval_late')]);
+    }
+
+    /**
+     * @param  Transition  $way
+     * @param  array<string, bool>  $present
+     */
+    private function needs(array $way, array $present): void
+    {
+        $missing = Workflow::missing($way, $present);
+        if (in_array(Workflow::APPROVAL, $missing, true)) {
+            throw ValidationException::withMessages(['transition' => __(app(WayApprovals::class)->offered() ? 'work:errors.needs_approval' : 'work:errors.approval_off')]);
+        }
+        if ($missing !== []) {
+            throw ValidationException::withMessages(['transition' => __('work:errors.missing', ['what' => implode(', ', array_map(fn (string $m): string => str_starts_with($m, 'field:') ? ($this->fields->find(substr($m, 6))->name ?? '') : (string) __("work:need.{$m}"), $missing))])]);
+        }
+    }
+
+    /**
      * What a task has of the things a transition may ask for.
      *
      * @return array<string, bool>
@@ -526,7 +609,7 @@ final class Issues
     public function present(Issue $issue, ?string $comment = null): array
     {
         return [
-            'assignee' => $issue->assignee_id !== null, 'estimate' => $issue->estimate_minutes !== null || $issue->points !== null,
+            'assignee' => $issue->assignee_id !== null, 'estimate' => $issue->estimate_minutes !== null || $issue->points !== null || $issue->size !== null,
             'due_date' => $issue->due_date !== null, 'work_package' => $issue->work_package_id !== null, 'comment' => trim((string) $comment) !== '',
             'children_done' => Issue::query()->where('parent_id', $issue->id)->where('status_category', '!=', 'done')->doesntExist(),
             'description' => trim((string) $issue->description) !== '', 'start_date' => $issue->start_date !== null, 'sprint' => $issue->sprint_id !== null,
@@ -591,7 +674,7 @@ final class Issues
     public function note(Issue $issue, string $field, ?string $old, ?string $new, ?User $actor, bool $taken = true): void
     {
         $cause = app(Causation::class);
-        IssueEvent::query()->create(['issue_id' => $issue->id, 'actor_id' => $actor?->id, 'field' => $field, 'old_value' => $old, 'new_value' => $new, 'rule' => $cause->rule(), 'started_by' => $cause->starter(), 'taken' => $taken, 'occurred_at' => now()]);
+        IssueEvent::query()->create(['issue_id' => $issue->id, 'actor_id' => $actor?->id, 'field' => $field, 'old_value' => $old, 'new_value' => $new, 'rule' => $cause->rule(), 'started_by' => $cause->starter(), 'run_id' => $cause->run(), 'taken' => $taken, 'occurred_at' => now()]);
     }
 
     private function locked(string $id): Issue
@@ -648,6 +731,17 @@ final class Issues
         if (in_array('sprint_id', $changed, true) && $issue->sprint_id !== null && Sprint::query()->where('project_id', $issue->project_id)->where('state', '!=', 'closed')->whereKey($issue->sprint_id)->doesntExist()) {
             $refuse('sprint_id', 'sprint');
         }
+        if (in_array('release_id', $changed, true) && ($issue->exists || $issue->release_id !== null)) {
+            $why = match (true) {
+                // Who sees no releases takes none away without knowing.
+                $issue->release_id === null => $this->releases->shown() ? null : (string) __('work:errors.release'),
+                $type->level === -1 => (string) __('work:errors.release_part'),
+                default => $this->releases->problem($issue->release_id, $issue->project_id),
+            };
+            if ($why !== null) {
+                throw ValidationException::withMessages(['release_id' => $why]);
+            }
+        }
         if ($issue->start_date !== null && $issue->due_date !== null && $issue->due_date->lt($issue->start_date)) {
             $refuse('due_date', 'due_before_start');
         }
@@ -660,8 +754,9 @@ final class Issues
             return;
         }
         $status = $workflow->status($issue->status) ?? IssuesOnWorkflows::like($workflow, $issue->status_category);
-        // Where a second person has to look, a task from a workflow without that check starts anew.
-        if ($workflow->checked($status['key']) && $this->workflows->find($issue->workflow_id)?->checked($issue->status) !== true) {
+        // Where a second person has to look, a task from a workflow without that check starts anew. Behind an approval it
+        // always does: those who approve here never saw it (S-1915).
+        if ($workflow->approved($status['key']) || ($workflow->checked($status['key']) && $this->workflows->find($issue->workflow_id)?->checked($issue->status) !== true)) {
             $status = $workflow->initial();
         }
         $issue->fill(['workflow_id' => $workflow->id, 'status' => $status['key'], 'status_category' => $status['category'], 'resolved_at' => $status['category'] === 'done' ? ($issue->resolved_at ?? now()) : null]);

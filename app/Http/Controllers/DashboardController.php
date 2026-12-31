@@ -33,6 +33,11 @@ class DashboardController extends Controller
             && Tenant::query()->whereKey($tenant->id)->whereNull('setup_offered_at')->update(['setup_offered_at' => now()]) === 1) {
             return to_route('setup');
         }
+        // S-2048: the page a person chose in its place; "start" asks for this one all the same.
+        $boards = $dashboard->boardsFor($user);
+        if (($boards['first'] ?? null) !== null && ! $request->has('start')) {
+            return redirect($boards['first']);
+        }
         // Setting up the company is for those who may; nobody else waits for the checks.
         $steps = $user->can('core.settings.manage') ? $dashboard->steps() : [];
 
@@ -45,8 +50,8 @@ class DashboardController extends Controller
 
         $result = $dashboard->resultFor($user, now($tenant->timezone)->toDateString(), $tenant->base_currency);
         // The result of the period replaces the older chart of invoiced amounts, which counts otherwise (S-1742).
-        $charts = array_values(array_filter($dashboard->chartsFor($user), fn (array $chart): bool => $result === null || $chart['key'] !== 'invoices.months'));
+        $charts = $dashboard->chartsFor($user, $result !== null);
 
-        return Inertia::render('Dashboard', ['cards' => [...$dashboard->for($user), ...app(SavedViews::class)->cards($user)], 'actions' => $dashboard->actionsFor($user), 'charts' => $charts, 'steps' => $open === [] ? [] : $steps, 'tasks' => $dashboard->tasksFor($user), 'news' => $news, 'events' => $dashboard->eventsFor($user), 'result' => $result]);
+        return Inertia::render('Dashboard', ['cards' => [...$dashboard->for($user), ...app(SavedViews::class)->cards($user)], 'actions' => $dashboard->actionsFor($user), 'charts' => $charts, 'steps' => $open === [] ? [] : $steps, 'tasks' => $dashboard->tasksFor($user), 'news' => $news, 'events' => $dashboard->eventsFor($user), 'result' => $result, 'boards' => $boards]);
     }
 }

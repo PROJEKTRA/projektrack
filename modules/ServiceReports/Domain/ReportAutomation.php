@@ -64,6 +64,11 @@ final class ReportAutomation extends AutomationSource
         return array_map(fn (string $k): array => ['value' => $k, 'text' => (string) __("service_reports:{$group}.{$k}")], $keys);
     }
 
+    public function reads(string $action): array
+    {
+        return ['right' => 'service_reports.view', 'label' => 'service_reports:auto.make'];
+    }
+
     public function act(string $action, array $settings, Happened $happened, User $as, bool $trial): Done
     {
         if ($action !== 'service_reports.make') {

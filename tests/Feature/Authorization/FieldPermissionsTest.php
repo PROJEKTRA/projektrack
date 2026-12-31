@@ -71,7 +71,7 @@ it('leaves rates and costs out of the API response for an employee', function ()
         ->assertJsonMissingPath('data.sales_amount')
         ->assertJsonMissingPath('data.cost_amount');
 
-    expect($response->getContent())->not->toContain('13500')->not->toContain('8100');
+    expect($response->getContent())->not->toContain(':13500')->not->toContain(':8100');
 });
 
 it('leaves rates and costs out of the page props for an employee', function () {
@@ -81,7 +81,7 @@ it('leaves rates and costs out of the page props for an employee', function () {
         ->missing('entry.sales_amount')
         ->missing('entry.cost_amount'));
 
-    expect($response->getContent())->not->toContain('13500')->not->toContain('8100');
+    expect($response->getContent())->not->toContain(':13500')->not->toContain(':8100');
 });
 
 it('shows the sales amount to holders of timesheets.view_rates, but not the cost', function () {

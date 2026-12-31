@@ -3,7 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import {
     ArrowDown,
     ArrowUp,
@@ -18,14 +18,16 @@ import { computed, ref, watch } from 'vue';
 import HistoryController from '@/actions/Modules/Projects/Http/HistoryController';
 import MemberController from '@/actions/Modules/Projects/Http/MemberController';
 import PlanController from '@/actions/Modules/Projects/Http/PlanController';
+import HealthRuleController from '@/actions/Modules/Projects/Http/HealthRuleController';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import StatusReportController from '@/actions/Modules/Projects/Http/StatusReportController';
 import WorkPackageController from '@/actions/Modules/Projects/Http/WorkPackageController';
+import AboutThing from '@/components/AboutThing.vue';
 import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { formatMoney, formatNumber } from '@/i18n/formats';
+import { formatDay, formatMoney, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import { useTouchDrag } from '@/lib/touch';
@@ -33,14 +35,19 @@ import ContractDialog from '../components/ContractDialog.vue';
 import RoleHoursDialog from '../components/RoleHoursDialog.vue';
 import OwnFieldValues from '../components/OwnFieldValues.vue';
 import HealthBadge from '../components/HealthBadge.vue';
+import HealthReasons from '../components/HealthReasons.vue';
 import KeepDialog from '../components/KeepDialog.vue';
 import KickoffPoints from '../components/KickoffPoints.vue';
 import PackageBoard from '../components/PackageBoard.vue';
 import PackageDialog from '../components/PackageDialog.vue';
+import ProjectTotals from '../components/ProjectTotals.vue';
 import PasteRows from '../components/PasteRows.vue';
 import ProjectDialog from '../components/ProjectDialog.vue';
-import { invoiceBalance } from '../figures';
+import type { Explanation } from '../explained';
+import { againstPlan, costAgainstPlan, invoiceBalance } from '../figures';
+import type { Figure } from '../figures';
 import { fieldText } from '../customFields';
+import { byOther } from '../health';
 import { ZONES, dropPlace, placeOf } from '../packageOrder';
 import type { Place, Zone } from '../packageOrder';
 import { namesOf } from '../people';
@@ -54,8 +61,11 @@ import type {
     ProjectFormMeta,
 } from '../types';
 
+const page = usePage();
 const props = defineProps<{
     project: ProjectDetails;
+    /** How its figures are made, and what is missing. */
+    explained: Explanation;
     /** What the project was made from, for example a quote. */
     origin: { label: string; href: string } | null;
     form: ProjectFormMeta;
@@ -96,6 +106,13 @@ const quotasOpen = ref(false);
 const contract = ref<ContractData | null>(null);
 const packageOpen = ref(false);
 const workPackage = ref<PackageData | null>(null);
+
+/** The window of a work package from the list of what is missing, or of a new one. */
+function plan(id: string | null): void {
+    workPackage.value =
+        props.project.work_packages.find((p) => p.id === id) ?? null;
+    packageOpen.value = true;
+}
 
 // The work packages as a list or as a board (BL-091), as the person left it.
 const VIEW = 'projects.packages';
@@ -270,7 +287,6 @@ function depth(p: PackageData): number {
  * Plan against actual of a work package (S-0942) and totals of a contract
  * (S-0944, S-0945). The server sends values only to those who may see them.
  */
-type Figure = { key: string; label: string; value: string; alert?: boolean };
 
 const hours = (minutes: number): string =>
     t('projects:hours', { booked: formatHours(minutes) });
@@ -309,12 +325,21 @@ function purchased(list: Figure[], minor: number | undefined): void {
     }
 }
 
-/** The margin (S-1828), only where all of it is known and there is something to show. */
+/** The margin (S-1828); with a gap in it, it says that it is not known (S-1917). */
 function margin(
     list: Figure[],
     minor: number | null | undefined,
     percent: number | null | undefined,
+    gaps: number,
 ): void {
+    if (minor === null && gaps > 0) {
+        list.push({
+            key: 'margin',
+            label: t('projects:figures.margin'),
+            value: t('projects:figures.unknown'),
+        });
+    }
+
     if (minor != null) {
         list.push({
             key: 'margin',
@@ -343,6 +368,11 @@ function packageFigures(
         | 'without_cost'
         | 'margin_minor'
         | 'margin_percent'
+        | 'deviation_minutes'
+        | 'deviation_percent'
+        | 'left_minutes'
+        | 'deviation_cost_minor'
+        | 'deviation_cost_percent'
     >,
 ): Figure[] {
     const list: Figure[] = [];
@@ -353,6 +383,7 @@ function packageFigures(
             label: t('projects:figures.approved'),
             value: hours(p.approved_minutes),
         });
+        list.push(...againstPlan(p));
     }
 
     if (p.cost_minor !== undefined) {
@@ -373,6 +404,7 @@ function packageFigures(
                 p.cost_minor + (p.purchased_minor ?? 0) > p.planned_cost_minor,
         });
         purchased(list, p.purchased_minor);
+        list.push(...costAgainstPlan(p, props.project.currency));
     }
 
     if (p.sales_minor !== undefined) {
@@ -384,7 +416,12 @@ function packageFigures(
     }
 
     if (p.sales_minor || p.cost_minor || p.purchased_minor) {
-        margin(list, p.margin_minor, p.margin_percent);
+        margin(
+            list,
+            p.margin_minor,
+            p.margin_percent,
+            (p.without_sales ?? 0) + (p.without_cost ?? 0),
+        );
     }
 
     return missing(list, p.without_sales, p.without_cost);
@@ -577,7 +614,12 @@ function contractFigures(c: ContractData): Figure[] {
         });
     }
 
-    margin(list, s.margin_minor, s.margin_percent);
+    margin(
+        list,
+        s.margin_minor,
+        s.margin_percent,
+        (s.without_sales ?? 0) + (s.without_cost ?? 0),
+    );
 
     // Invoiced entries without a value in the project currency, and packages without a planned cost.
     for (const [key, count] of [
@@ -622,6 +664,7 @@ const contractValues = computed(() =>
             <div>
                 <Heading
                     :title="project.name"
+                    about="project"
                     :description="`${project.number}, ${project.company}`"
                 />
                 <div class="flex flex-wrap items-center gap-2 text-sm">
@@ -646,6 +689,49 @@ const contractValues = computed(() =>
                             >{{ $t('projects:reports.title') }}</Link
                         ></Button
                     >
+                    <!-- Of the Business edition (S-1918): there only with its module. -->
+                    <Button
+                        v-if="
+                            page.props.auth.permissionsAnywhere?.includes(
+                                'controlling.view',
+                            )
+                        "
+                        as-child
+                        size="sm"
+                        variant="outline"
+                        ><Link
+                            :href="`/controlling/projects/${project.id}/earned-value`"
+                            data-test="earned-value"
+                            >{{ $t('controlling:earned.title') }}</Link
+                        ></Button
+                    >
+                    <!-- Of the Business edition (S-1926): there only with its module. -->
+                    <Button
+                        v-if="
+                            page.props.auth.permissionsAnywhere?.includes(
+                                'planning.view',
+                            )
+                        "
+                        as-child
+                        size="sm"
+                        variant="outline"
+                        ><Link
+                            :href="`/planning/projects/${project.id}`"
+                            data-test="planned-hours"
+                            >{{ $t('planning:plan.title') }}</Link
+                        ></Button
+                    >
+                    <Button
+                        v-if="form.can.edit"
+                        as-child
+                        size="sm"
+                        variant="outline"
+                        ><Link
+                            :href="HealthRuleController.editProject(project.id)"
+                            data-test="health-rules"
+                            >{{ $t('projects:health_rules.open') }}</Link
+                        ></Button
+                    >
                     <Button
                         v-if="form.can.edit"
                         size="sm"
@@ -668,6 +754,7 @@ const contractValues = computed(() =>
                     <HealthBadge
                         v-if="project.health"
                         :health="project.health"
+                        :other="byOther(project.health_reasons)"
                     />
                     <span class="tabular-nums">{{
                         project.budget_minutes
@@ -706,6 +793,11 @@ const contractValues = computed(() =>
             </Button>
         </div>
 
+        <HealthReasons
+            :reasons="project.health_reasons ?? []"
+            :unknown="project.health_unknown"
+        />
+
         <p
             v-if="project.rate_missing"
             class="rounded-lg border bg-muted/50 px-4 py-3 text-sm"
@@ -718,6 +810,13 @@ const contractValues = computed(() =>
                 >{{ $t('projects:rate_missing_add') }}</Link
             >
         </p>
+
+        <ProjectTotals
+            :project="project"
+            :explained="explained"
+            :can-plan="form.can.wbs"
+            @plan="plan"
+        />
 
         <KickoffPoints
             :project-id="project.id"
@@ -740,7 +839,7 @@ const contractValues = computed(() =>
             </dl>
         </section>
 
-        <section class="space-y-3">
+        <section id="packages" class="scroll-mt-20 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="me-auto font-medium">
                     {{ $t('projects:section.wbs') }}
@@ -1110,11 +1209,14 @@ const contractValues = computed(() =>
                 </form>
             </section>
 
-            <section class="space-y-3">
+            <section id="contracts" class="scroll-mt-20 space-y-3">
                 <div class="flex items-center justify-between gap-4">
-                    <h2 class="font-medium">
-                        {{ $t('projects:section.contracts') }}
-                    </h2>
+                    <div class="flex items-center gap-1">
+                        <h2 class="font-medium">
+                            {{ $t('projects:section.contracts') }}
+                        </h2>
+                        <AboutThing thing="contract" />
+                    </div>
                     <Button
                         v-if="form.can.contracts"
                         size="sm"
@@ -1187,6 +1289,20 @@ const contractValues = computed(() =>
                                 </dd>
                             </template>
                         </dl>
+                        <p
+                            v-if="c.quotas?.length && c.not_running"
+                            class="basis-full text-xs text-muted-foreground"
+                            data-test="contract-not-running"
+                        >
+                            {{
+                                $t(`projects:quota.${c.not_running.why}`, {
+                                    contract: c.number,
+                                    day: c.not_running.on
+                                        ? formatDay(c.not_running.on)
+                                        : '',
+                                })
+                            }}
+                        </p>
                         <dl
                             v-if="c.quotas?.length"
                             class="grid basis-full grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-xs text-muted-foreground"
@@ -1194,10 +1310,15 @@ const contractValues = computed(() =>
                         >
                             <template
                                 v-for="q in c.quotas"
-                                :key="q.job_role_id + q.period"
+                                :key="`${q.job_role_id}${q.period}`"
                             >
                                 <dt>
-                                    <bdi>{{ q.role }}</bdi> ·
+                                    <bdi>{{
+                                        q.job_role_id === null
+                                            ? $t('projects:quota.whole')
+                                            : q.role
+                                    }}</bdi>
+                                    ·
                                     {{ $t(`projects:quota.now_${q.period}`) }}
                                 </dt>
                                 <dd
@@ -1210,7 +1331,9 @@ const contractValues = computed(() =>
                                         $t(
                                             q.left_minutes < 0
                                                 ? 'projects:quota.over'
-                                                : 'projects:quota.left',
+                                                : c.not_running
+                                                  ? 'projects:quota.used'
+                                                  : 'projects:quota.left',
                                             {
                                                 used: hours(q.used_minutes),
                                                 planned: hours(q.minutes),
@@ -1220,18 +1343,27 @@ const contractValues = computed(() =>
                                             },
                                         )
                                     }}
-                                    <span v-if="q.part" class="block">{{
-                                        $t('projects:quota.part')
-                                    }}</span>
+                                    <span
+                                        v-if="q.waiting_minutes"
+                                        class="block"
+                                        >{{
+                                            $t('projects:quota.waiting', {
+                                                waiting: hours(
+                                                    q.waiting_minutes,
+                                                ),
+                                            })
+                                        }}</span
+                                    >
+                                    <span
+                                        v-if="q.part && !c.not_running"
+                                        class="block"
+                                        >{{ $t('projects:quota.part') }}</span
+                                    >
                                 </dd>
                             </template>
                         </dl>
                         <Button
-                            v-if="
-                                form.can.contracts &&
-                                c.quotas &&
-                                jobRoles.length
-                            "
+                            v-if="form.can.contracts && c.quotas"
                             variant="link"
                             size="sm"
                             class="h-auto px-0"

@@ -60,6 +60,12 @@ class CertificateController extends Controller
         return response()->json(['data' => self::of(Company::query()->findOrFail($company)->id)]);
     }
 
+    #[ApiOperation(summary: 'The file of a sales tax exemption certificate, 404 when none was put on file.', scope: 'crm:read', permission: 'crm.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'crm', notFound: true)]
+    public function apiFile(string $company, string $certificate, FileStore $files): StreamedResponse
+    {
+        return $this->file($company, $certificate, $files);
+    }
+
     #[ApiOperation(summary: 'Put a sales tax exemption certificate on file, with a PDF or image as multipart/form-data. Without a state it counts in every state.', scope: 'crm:write', permission: 'crm.tax_profile.manage', response: self::CERTIFICATE, request: ['type' => 'object', 'required' => ['number', 'reason', 'valid_from'], 'properties' => ['state' => ['type' => ['string', 'null']], 'number' => ['type' => 'string'], 'reason' => ['type' => 'string'], 'valid_from' => ['type' => 'string', 'format' => 'date'], 'valid_to' => ['type' => ['string', 'null'], 'format' => 'date'], 'file' => ['type' => 'string', 'contentMediaType' => 'application/octet-stream']]], status: 201, tag: 'crm')]
     public function apiStore(Request $request, string $company, FileStore $files, AuditLog $audit): JsonResponse
     {
