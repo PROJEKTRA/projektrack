@@ -1,6 +1,6 @@
 # Napomene uz izdanje 0.35.0 „Lavanda“
 
-Stanje: u pripremi, još nije objavljeno.
+Stanje: završeno 31.12.2026, još nije objavljeno.
 
 0.35 je o tome da posao vidite cijelog: od zahtjeva klijenta, preko projekta, do proizvoda koji gradi više timova. Ime nosi po lavandi, koja se bere strpljivo, a miriše dugo. Izdanje donosi i sve iz 0.30 do 0.34.
 

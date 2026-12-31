@@ -1,6 +1,6 @@
 # Versionshinweise 0.35.0 „Lavanda“
 
-Stand: in Vorbereitung, noch nicht veröffentlicht.
+Stand: fertig am 31.12.2026, noch nicht veröffentlicht.
 
 In 0.35 geht es darum, die Arbeit als Ganzes zu sehen: von der Anfrage eines Kunden über das Projekt bis zum Produkt, das mehrere Teams bauen. Der Name ist der des Lavendels, den man mit Geduld erntet und der lange duftet. Das Release enthält auch alles aus 0.30 bis 0.34.
 

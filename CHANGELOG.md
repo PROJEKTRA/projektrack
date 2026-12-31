@@ -6,7 +6,7 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
-## [0.35.0] „Lavanda“ - unreleased
+## [0.35.0] „Lavanda“ - 2026-12-31
 
 Follows 0.29.0 and carries 0.30.0 to 0.34.0.
 

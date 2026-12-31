@@ -1,6 +1,6 @@
 # Release notes 0.35.0 „Lavanda“
 
-Status: in preparation, not released yet.
+Status: finished on 31.12.2026, not yet published.
 
 0.35 is about seeing the whole of the work: from the request of a customer, over the project, to a product several teams build. It is named after lavender, which is picked with patience and keeps its scent for long. The release also holds everything of 0.30 to 0.34.
 
