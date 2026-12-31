@@ -8,7 +8,7 @@
 
 # PHP with the extensions of infrastructure profiles 1.1. The upgrade takes in the
 # fixes Alpine published after the base image was built (audit.yml scans for them).
-FROM php:8.4-fpm-alpine@sha256:d17ceb771c11fd5d5afa8c5a520224a0dc21fa9ed86800e5d7d0b5dd53305a8f AS base
+FROM php:8.6-fpm-alpine@sha256:c4b07d9447585a52c9a8436ef86b416be68c9ba69cc6cfc174ad5a274be76499 AS base
 
 RUN set -eux; \
     apk upgrade --no-cache; \
